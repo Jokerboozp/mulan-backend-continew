@@ -21,7 +21,6 @@ import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.enums.FileTypeEnum;
 import top.continew.admin.system.mapper.FileMapper;
 import top.continew.admin.system.model.entity.FileDO;
@@ -34,8 +33,9 @@ import top.continew.admin.system.service.MultipartUploadService;
 import top.continew.admin.system.service.StorageService;
 import top.continew.admin.system.util.FileNameGenerator;
 import top.continew.admin.system.util.StoragePathValidator;
-import top.continew.admin.system.util.UploadOwnershipUtils;
 import top.continew.starter.core.constant.StringConstants;
+import top.continew.starter.core.exception.BaseException;
+import top.continew.starter.core.util.validation.CheckUtils;
 import top.continew.starter.storage.core.FileStorageService;
 import top.continew.starter.storage.domain.model.req.MultipartUploadInitReq;
 import top.continew.starter.storage.domain.model.resp.FileInfo;
@@ -55,8 +55,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MultipartUploadServiceImpl implements MultipartUploadService {
 
-    private static final String INVALID_UPLOAD_ID = "system.file.invalidUploadId";
-
     private final StorageService storageService;
     private final FileStorageService fileStorageService;
     private final FileService fileService;
@@ -64,47 +62,46 @@ public class MultipartUploadServiceImpl implements MultipartUploadService {
 
     @Override
     public MultipartUploadCreateResp initMultipartUpload(
-        MultipartUploadCreateReq createReq) {
-        UploadOwnershipUtils.requireOwner();
+        MultipartUploadCreateReq multiPartUploadInitReq) {
         // 校验文件扩展名是否在白名单内，防止任意类型文件上传（如 .jsp/.html 等）
-        String extName = FileUtil.extName(createReq.getFileName()).toLowerCase();
+        String extName = FileUtil.extName(multiPartUploadInitReq.getFileName()).toLowerCase();
         List<String> allExtensions = FileTypeEnum.getAllExtensions();
-        FileTypeEnum fileType = FileTypeEnum.getByExtension(extName);
-        if (fileType == FileTypeEnum.UNKNOWN) {
-            throw AdminMessages.business("system.file.unsupportedType", String
-                .join(StringConstants.COMMA, allExtensions));
-        }
+        CheckUtils.throwIf(!allExtensions.contains(extName), "不支持的文件类型，仅支持 {} 格式的文件", String
+            .join(StringConstants.COMMA, allExtensions));
         // 校验上级目录路径与文件名，防止通过 ../ 等路径穿越将文件写入存储根目录之外
-        StoragePathValidator.validate(createReq.getParentPath());
-        StoragePathValidator.validateName(createReq.getFileName());
-        StorageDO storage = storageService.getByCode(null);
+        StoragePathValidator.validate(multiPartUploadInitReq.getParentPath());
+        StoragePathValidator.validateName(multiPartUploadInitReq.getFileName());
+        StorageDO storageDO = storageService.getByCode(null);
         // 检测文件名是否已存在（同一目录下文件名不能重复）
-        String originalFileName = createReq.getFileName();
-        String parentPath = createReq.getParentPath();
+        String originalFileName = multiPartUploadInitReq.getFileName();
+        String parentPath = multiPartUploadInitReq.getParentPath();
         boolean exists = fileMapper.lambdaQuery()
             .eq(FileDO::getParentPath, parentPath)
-            .eq(FileDO::getStorageId, storage.getId())
+            .eq(FileDO::getStorageId, storageDO.getId())
             .eq(FileDO::getName, originalFileName)
             .ne(FileDO::getType, FileTypeEnum.DIR)
             .exists();
         if (exists) {
-            throw AdminMessages.failure(null, "system.file.nameExists", originalFileName);
+            throw new BaseException("文件名已存在：" + originalFileName);
         }
 
+        // 生成唯一文件名（处理重名情况）
+        String uniqueFileName =
+            FileNameGenerator.generateUniqueName(originalFileName, parentPath, storageDO
+                .getId(), fileMapper);
+        multiPartUploadInitReq.setFileName(uniqueFileName);
         fileService.createParentDir(StrUtil.blankToDefault(parentPath, StringConstants.SLASH),
-            storage);
+            storageDO);
 
-        // 落盘文件名使用唯一 ID（扩展名不变），原始文件名交给 starter 会话携带，完成上传时自动回填
-        String storedFileName = FileNameGenerator.generateStoredName(originalFileName);
         MultipartUploadInitReq storageReq = new MultipartUploadInitReq();
-        storageReq.setPlatform(storage.getCode());
-        storageReq.setBucket(storage.getBucketName());
-        storageReq.setFileName(storedFileName);
-        storageReq.setFileSize(createReq.getFileSize());
-        storageReq.setFileMd5(createReq.getFileMd5());
-        storageReq.setContentType(createReq.getContentType());
+        storageReq.setPlatform(storageDO.getCode());
+        storageReq.setBucket(storageDO.getBucketName());
+        storageReq.setFileName(uniqueFileName);
+        storageReq.setFileSize(multiPartUploadInitReq.getFileSize());
+        storageReq.setFileMd5(multiPartUploadInitReq.getFileMd5());
+        storageReq.setContentType(multiPartUploadInitReq.getContentType());
         storageReq.setParentPath(StrUtil.blankToDefault(parentPath, StringConstants.SLASH));
-        storageReq.setMetadata(createReq.getMetaData());
+        storageReq.setMetadata(multiPartUploadInitReq.getMetaData());
         MultipartInitResp initResp = fileStorageService.initMultipartUpload(storageReq);
         return this.toAdminInitResp(initResp);
     }
@@ -113,12 +110,9 @@ public class MultipartUploadServiceImpl implements MultipartUploadService {
     public MultipartUploadPartResp uploadPart(MultipartFile file, String uploadId,
         Integer partNumber,
         String path) {
-        if (!UploadOwnershipUtils.isOwnedUploadId(uploadId)) {
-            throw AdminMessages.failure(null, INVALID_UPLOAD_ID, uploadId);
-        }
         MultipartInitResp session = fileStorageService.getMultipartSession(uploadId);
         if (session == null) {
-            throw AdminMessages.failure(null, INVALID_UPLOAD_ID, uploadId);
+            throw new BaseException("无效的 uploadId: " + uploadId);
         }
         validatePartSize(file, session, partNumber);
         String sessionPath = session.getPath();
@@ -135,31 +129,28 @@ public class MultipartUploadServiceImpl implements MultipartUploadService {
                         file.getInputStream());
             return this.toAdminUploadResp(resp);
         } catch (IOException e) {
-            throw AdminMessages.failure(e, "system.file.uploadPartFailed", e.getMessage());
+            throw new BaseException("上传分片失败: " + e.getMessage(), e);
         }
     }
 
     @Override
     public FileDO completeMultipartUpload(String uploadId) {
-        if (!UploadOwnershipUtils.isOwnedUploadId(uploadId)) {
-            throw AdminMessages.failure(null, INVALID_UPLOAD_ID, uploadId);
-        }
         MultipartInitResp session = fileStorageService.getMultipartSession(uploadId);
         if (session == null) {
-            throw AdminMessages.failure(null, INVALID_UPLOAD_ID, uploadId);
+            throw new BaseException("无效的 uploadId: " + uploadId);
         }
         FileInfo fileInfo = fileStorageService.completeMultipartUpload(uploadId, null);
-        StorageDO storage = storageService.getByCode(session.getPlatform());
+        StorageDO storageDO = storageService.getByCode(session.getPlatform());
         FileDO file = fileMapper.lambdaQuery()
-            .eq(FileDO::getStorageId, storage.getId())
+            .eq(FileDO::getStorageId, storageDO.getId())
             .eq(FileDO::getPath, StringConstants.SLASH + normalizeStoragePath(session.getPath()))
             .one();
         if (file != null) {
             return file;
         }
-        // 兼容兜底：记录器未完成落库时补录，原始文件名已由 starter 从会话回填到 fileInfo
+        // 兼容兜底：记录器未完成落库时补录
         FileDO fallback = new FileDO(fileInfo);
-        fallback.setStorageId(storage.getId());
+        fallback.setStorageId(storageDO.getId());
         fallback.setType(FileTypeEnum.getByExtension(FileUtil.extName(fallback.getName())));
         fileService.save(fallback);
         return fallback;
@@ -167,14 +158,7 @@ public class MultipartUploadServiceImpl implements MultipartUploadService {
 
     @Override
     public void cancelMultipartUpload(String uploadId) {
-        UploadOwnershipUtils.withOwnedUploadId(uploadId, () -> {
-            MultipartInitResp session = fileStorageService.getMultipartSession(uploadId);
-            if (session == null) {
-                throw AdminMessages.failure(null, INVALID_UPLOAD_ID, uploadId);
-            }
-            fileStorageService.abortMultipartUpload(session.getPlatform(), session.getBucket(),
-                session.getPath(), uploadId);
-        });
+        fileStorageService.abortMultipartUpload(uploadId);
     }
 
     private MultipartUploadCreateResp toAdminInitResp(MultipartInitResp source) {
@@ -184,7 +168,6 @@ public class MultipartUploadServiceImpl implements MultipartUploadService {
         target.setBucket(source.getBucket());
         target.setPlatform(source.getPlatform());
         target.setFileName(source.getFileName());
-        target.setOriginalFileName(source.getOriginalFileName());
         target.setFileMd5(source.getFileMd5());
         target.setFileSize(source.getFileSize());
         target.setExtension(source.getExtension());
@@ -230,7 +213,7 @@ public class MultipartUploadServiceImpl implements MultipartUploadService {
     private void validatePartSize(MultipartFile file, MultipartInitResp session,
         Integer partNumber) {
         if (partNumber == null || partNumber < 1) {
-            throw AdminMessages.failure(null, "system.file.invalidPart", partNumber);
+            throw new BaseException("分片序号不合法: " + partNumber);
         }
         Long sessionPartSize = session.getPartSize();
         Long sessionFileSize = session.getFileSize();
@@ -242,14 +225,14 @@ public class MultipartUploadServiceImpl implements MultipartUploadService {
         long fileSize = sessionFileSize;
         long totalParts = (fileSize + partSize - 1) / partSize;
         if (partNumber > totalParts) {
-            throw AdminMessages.failure(null, "system.file.partOutOfRange", partNumber);
+            throw new BaseException("分片序号超出范围: " + partNumber);
         }
         long expectedPartSize =
             partNumber < totalParts ? partSize : fileSize - (totalParts - 1) * partSize;
         long actualPartSize = file.getSize();
         if (actualPartSize != expectedPartSize) {
-            throw AdminMessages.failure(null, "system.file.partSizeMismatch", partNumber,
-                expectedPartSize, actualPartSize);
+            throw new BaseException("分片大小不匹配: partNumber=%s, expected=%s, actual=%s"
+                .formatted(partNumber, expectedPartSize, actualPartSize));
         }
     }
 

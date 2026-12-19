@@ -27,9 +27,7 @@ import top.continew.starter.core.util.CollUtils;
 import top.continew.starter.data.service.impl.ServiceImpl;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * 角色和菜单业务实现
@@ -46,26 +44,22 @@ public class RoleMenuServiceImpl extends ServiceImpl<RoleMenuMapper, RoleMenuDO>
     @Transactional(rollbackFor = Exception.class)
     public boolean add(List<Long> menuIds, Long roleId) {
         // 检查是否有变更
-        List<Long> existingMenuIds = baseMapper.lambdaQuery()
+        List<Long> oldMenuIdList = baseMapper.lambdaQuery()
             .select(RoleMenuDO::getMenuId)
             .eq(RoleMenuDO::getRoleId, roleId)
             .list()
             .stream()
             .map(RoleMenuDO::getMenuId)
             .toList();
-        if (CollUtil.isEmpty(CollUtil.disjunction(menuIds, existingMenuIds))) {
+        if (CollUtil.isEmpty(CollUtil.disjunction(menuIds, oldMenuIdList))) {
             return false;
         }
-        // 删除原有关联，此后关联关系即视为已变更：置空撤销时没有新关联可插入，
-        // 但数据库撤销已生效，须返回变更结果以触发在线会话的权限快照同步
+        // 删除原有关联
         baseMapper.lambdaUpdate().eq(RoleMenuDO::getRoleId, roleId).remove();
         // 保存最新关联
-        List<RoleMenuDO> roleMenus =
+        List<RoleMenuDO> roleMenuList =
             CollUtils.mapToList(menuIds, menuId -> new RoleMenuDO(roleId, menuId));
-        if (CollUtil.isEmpty(roleMenus)) {
-            return true;
-        }
-        return baseMapper.insertBatch(roleMenus);
+        return baseMapper.insertBatch(roleMenuList);
     }
 
     @Override
@@ -75,27 +69,6 @@ public class RoleMenuServiceImpl extends ServiceImpl<RoleMenuMapper, RoleMenuDO>
             return;
         }
         baseMapper.lambdaUpdate().in(RoleMenuDO::getRoleId, roleIds).remove();
-    }
-
-    @Override
-    public Set<Long> listRoleIdByMenuIds(List<Long> menuIds) {
-        if (CollUtil.isEmpty(menuIds)) {
-            return new HashSet<>(0);
-        }
-        List<RoleMenuDO> roleMenus = baseMapper.lambdaQuery()
-            .select(RoleMenuDO::getRoleId)
-            .in(RoleMenuDO::getMenuId, menuIds)
-            .list();
-        return CollUtils.mapToSet(roleMenus, RoleMenuDO::getRoleId);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void deleteByMenuIds(List<Long> menuIds) {
-        if (CollUtil.isEmpty(menuIds)) {
-            return;
-        }
-        baseMapper.lambdaUpdate().in(RoleMenuDO::getMenuId, menuIds).remove();
     }
 
     @Override

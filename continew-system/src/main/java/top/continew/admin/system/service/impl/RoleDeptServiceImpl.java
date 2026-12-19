@@ -25,7 +25,6 @@ import top.continew.admin.system.model.entity.RoleDeptDO;
 import top.continew.admin.system.service.RoleDeptService;
 import top.continew.starter.core.util.CollUtils;
 
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -44,22 +43,22 @@ public class RoleDeptServiceImpl implements RoleDeptService {
     @Transactional(rollbackFor = Exception.class)
     public boolean add(List<Long> deptIds, Long roleId) {
         // 检查是否有变更
-        List<Long> existingDeptIds = baseMapper.lambdaQuery()
+        List<Long> oldDeptIdList = baseMapper.lambdaQuery()
             .select(RoleDeptDO::getDeptId)
             .eq(RoleDeptDO::getRoleId, roleId)
             .list()
             .stream()
             .map(RoleDeptDO::getDeptId)
             .toList();
-        if (CollUtil.isEmpty(CollUtil.disjunction(deptIds, existingDeptIds))) {
+        if (CollUtil.isEmpty(CollUtil.disjunction(deptIds, oldDeptIdList))) {
             return false;
         }
         // 删除原有关联
         baseMapper.lambdaUpdate().eq(RoleDeptDO::getRoleId, roleId).remove();
         // 保存最新关联
-        List<RoleDeptDO> roleDepts =
+        List<RoleDeptDO> roleDeptList =
             CollUtils.mapToList(deptIds, deptId -> new RoleDeptDO(roleId, deptId));
-        return baseMapper.insertBatch(roleDepts);
+        return baseMapper.insertBatch(roleDeptList);
     }
 
     @Override
@@ -83,33 +82,5 @@ public class RoleDeptServiceImpl implements RoleDeptService {
     @Override
     public List<Long> listDeptIdByRoleId(Long roleId) {
         return baseMapper.selectDeptIdByRoleId(roleId);
-    }
-
-    @Override
-    public List<Long> listDeptIdByRoleIds(Collection<Long> roleIds) {
-        if (CollUtil.isEmpty(roleIds)) {
-            return List.of();
-        }
-        return baseMapper.lambdaQuery()
-            .select(RoleDeptDO::getDeptId)
-            .in(RoleDeptDO::getRoleId, roleIds)
-            .list()
-            .stream()
-            .map(RoleDeptDO::getDeptId)
-            .distinct()
-            .toList();
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public List<Long> listDeptIdByRoleIdsForUpdate(Collection<Long> roleIds,
-        Collection<Long> deptIds) {
-        if (CollUtil.isEmpty(roleIds) || CollUtil.isEmpty(deptIds)) {
-            return List.of();
-        }
-        return baseMapper.selectDeptIdsByRoleIdsAndDeptIdsForUpdate(roleIds, deptIds)
-            .stream()
-            .distinct()
-            .toList();
     }
 }

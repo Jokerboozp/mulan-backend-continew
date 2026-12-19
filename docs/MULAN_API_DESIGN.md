@@ -1,6 +1,6 @@
-# 木兰低空平台 V4（ContiNew 5.0 / Spring Boot 4.1 + PostGIS）后端接口与模块实现清单
+# 木兰低空平台 V4（ContiNew Admin v4.2.0 / Spring Boot 3 + PostGIS）后端接口与模块实现清单
 
-> **基线环境**：Zulu JDK 25 (`C:\Program Files\Zulu\zulu-25`) · Spring Boot 4.1.1 · ContiNew Starter 3.0.0 · PostgreSQL 16 + PostGIS 3.4 · 虚拟线程已开启  
+> **基线环境**：Zulu JDK 25 (`C:\Program Files\Zulu\zulu-25`) · ContiNew Admin v4.2.0 · ContiNew Starter 2.17.0 · PostgreSQL 16 + PostGIS 3.4 · 虚拟线程已开启  
 > **数据模型**：[`mulan_postgis_schema.sql`](../continew-server/src/main/resources/db/changelog/postgresql/mulan/mulan_postgis_schema.sql)  
 > **范本模块**：`mulan-modules/mulan-asset`（已完成 CRUD + PostGIS 空间查询 + 单元测试 + 菜单 SQL）
 
@@ -18,8 +18,8 @@
 2. **PostGIS 空间字段读写范式**：Entity 中空间字段标 `@TableField(exist = false)`，在 `ServiceImpl#afterCreate` / `afterUpdate` 中调 Mapper XML 执行 `ST_SetSRID(ST_GeomFromGeoJSON(#{...}), 4326)`，在 `get(id)` 中调 `ST_AsGeoJSON(...)` 回显（参考 `DockServiceImpl` / `RouteServiceImpl` / `LandmarkServiceImpl`）。
 3. **代码质量门禁**：每完成一个模块后使用 Zulu JDK 25 运行：
    ```powershell
-   .\mvnw.cmd compile -Pformat   # 自动格式化与补 License Header
-   .\mvnw.cmd test               # Enforcer + Spotless + Checkstyle 14.3.0 + 单元测试
+   .\mvnw.cmd spotless:apply   # 自动格式化与补 License Header
+   .\mvnw.cmd test             # Enforcer + Spotless + Checkstyle + 单元测试
    ```
 
 ---

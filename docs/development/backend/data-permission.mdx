@@ -1,19 +1,13 @@
 ---
 title: 数据权限
-description: 角色数据范围、数据规则与字段访问策略如何在 Mapper 查询和响应出口叠加生效，以及新业务资源的接入步骤。
+description: 通过 DataPermissionMapper 与角色数据范围配置，让查询与删除自动按部门、本人或自定义部门集合过滤行级数据。
 ---
 
-功能权限管「能不能调接口」，数据权限管「能看哪些行、哪些字段」。ContiNew Admin 的数据权限由三层组成：
-
-1. **角色数据范围**：Starter 提供的五种范围，按角色配置，控制部门与本人维度。
-2. **数据规则**：admin 在资源上维护的行级条件，可绑定到角色，按业务字段自由组合。
-3. **字段访问策略**：按角色控制资源字段的读写、只读、脱敏与隐藏，在响应出口处理。
-
-前两层在 SQL 层追加 WHERE 条件，第三层在查询结果返回前改写字段值。
+功能权限管「能不能调接口」，数据权限管「能看哪些行」。ContiNew Admin 的数据权限由 ContiNew Starter 的 `continew-starter-extension-datapermission-mp` 提供 MyBatis-Plus 拦截器实现，admin 侧负责提供当前用户的数据范围。业务表接入只需让 Mapper 继承 common 的 `DataPermissionMapper`，不需要改 Service 与 XML。
 
 ## 五种数据范围
 
-`DataScopeEnum`（common `enums` 包）定义五种范围，在「角色管理」左侧选中角色后，于右侧「数据权限」页签配置。
+`DataScopeEnum`（common `enums` 包）定义五种数据范围，在「角色管理」按角色配置。
 
 | 枚举 | 值 | 含义 | 拼接到 SQL 的条件 |
 |:-----|:---|:-----|:------------------|
@@ -23,291 +17,95 @@ description: 角色数据范围、数据规则与字段访问策略如何在 Map
 | `SELF` | 4 | 仅本人 | `create_user = 当前用户 ID` |
 | `CUSTOM` | 5 | 自定义 | `dept_id IN (SELECT dept_id FROM sys_role_dept WHERE role_id = ?)` |
 
-`CUSTOM` 的部门集合来自角色「数据权限」页签中的自定义部门，保存时写入 `sys_role_dept` 关联表。用户持多个角色时，各角色的条件按 OR 归并；任一角色为 `ALL` 时直接放行全部数据。
-
-上表的 `dept_id` 是用户资源的组织列。部门资源（`system.dept`）以部门表自身的 `id` 作为组织列，`AdminDataPermissionHandler` 复用 Starter 的 `DefaultDataPermissionHandler` 并覆盖 `@DataPermission(deptId = "id")`，再通过局部包装把 `SELF` 映射为 `DEPT`（两者都指向当前用户所属部门）；`DEPT`、`DEPT_AND_CHILD`、`SELF`、`ALL` 由 Starter 生成。`CUSTOM` 由 admin 单独构造 `id IN (SELECT dept_id FROM sys_role_dept WHERE role_id IN (...))`：Starter 的 CUSTOM 模板对内外两侧使用同一个 `deptId` 列，而部门资源外侧是 `id`、子查询内侧是 `sys_role_dept.dept_id`，不能共用。普通主体访问部门资源时必须具备所属部门，即使角色范围为 `ALL` 也失败关闭，避免缺少组织上下文时推导出全租户。
+`CUSTOM` 的部门集合来自角色的「数据权限」配置，保存时写入 `sys_role_dept` 关联表（`RoleDeptService`），登录后角色与数据范围随 `RoleContext` 进入 `UserContext`。用户持多个角色时，各角色的条件按 OR 归并；任一角色为 `ALL` 时直接放行全部数据。
 
 ## 过滤入口
 
-Starter 的 `DefaultDataPermissionHandler` 对标注 `@DataPermission` 的 Mapper 方法追加数据范围条件。它的自动配置带 `@ConditionalOnMissingBean`，admin 在 `DataPermissionConfiguration` 注册自己的 `DataPermissionHandler` 后替换默认实现，因此接入数据规则不需要等 Starter 发版。
+`DefaultDataPermissionHandler`（starter 侧）实现 MyBatis-Plus 的 `DataPermissionHandler`，对每个标注 `@DataPermission` 的 Mapper 方法在 SQL 解析后追加 WHERE 条件。admin 侧在 `MybatisPlusConfiguration` 注册 `DefaultDataPermissionUserDataProvider` 提供两类输入。
 
-`AdminDataPermissionHandler` 同时处理两种方法：
+```java
+@Override
+public boolean isFilter() {
+    return !UserContextHolder.isSuperAdmin() && !UserContextHolder.isTenantAdmin();
+}
 
-- 只标了 `@DataPermission` 的方法，直接委托 `DefaultDataPermissionHandler`，行为与原来一致。
-- 同时标了 `@DataScopeResource` 的方法，在角色数据范围之外读取资源上绑定的规则，按身份合并。
+@Override
+public UserData getUserData() {
+    UserContext userContext = UserContextHolder.getContext();
+    UserData userData = new UserData();
+    userData.setUserId(userContext.getId());
+    userData.setDeptId(userContext.getDeptId());
+    userData.setRoles(CollUtils.mapToSet(userContext.getRoles(),
+        r -> new RoleData(r.getId(), DataScope.valueOf(r.getDataScope().name()))));
+    return userData;
+}
+```
 
-带资源标记的方法，过滤逻辑如下。
+`isFilter` 返回 `false` 时整个拦截器短路。admin 的实现让超级管理员与租户管理员两种内置角色跳过过滤，这与界面上的「全部数据」语义一致。数据权限属于安全边界：`getUserData` 返回空或非法、Mapper 反射失败、数据范围或数据库不受支持、表达式构造发生异常时，拦截器统一抛 `DataPermissionException` 并中断查询（fail-close），不会退回未过滤的原始 SQL。
 
-| 当前身份 | 资源配置 | 追加的条件 |
-|:---------|:---------|:-----------|
-| 未登录 | 任意 | 抛出 `DataPermissionException`，查询中断 |
-| 已登录但用户上下文缺失或损坏 | 任意 | 抛出 `DataPermissionException`，查询中断 |
-| 资源未注册或已停用 | 任意 | 抛出 `DataPermissionException`，查询中断 |
-| 超级管理员 | 任意 | 不追加 |
-| 租户管理员 | `admin_exempt = 1` | 不追加 |
-| 租户管理员 | 未豁免且未绑定规则 | `1 = 0`，查询不到任何行 |
-| 租户管理员 | 未豁免且绑定了规则 | 仅规则条件 |
-| 普通用户 | 任一角色为 `ALL` | 不追加 |
-| 普通用户 | 无规则 | 原有角色数据范围条件 |
-| 普通用户 | 有规则 | `(角色数据范围条件) OR (规则条件)`，多个规则之间再按 OR 合并 |
-
-受保护查询一旦无法确定当前身份或规则，直接失败而不是退回未过滤结果：
-
-- `StpUtil.isLogin()` 抛出的 `SaTokenException` 只按「未登录」处理；登录成功后读取 `UserContext` 失败、上下文为空、用户 ID 为空、角色集合为空或任一角色缺少数据范围，统一视为「用户上下文缺失或损坏」。
-- 资源未在 `sys_data_resource` 注册，或 `status` 已停用，抛出「数据资源不存在或已停用」。
-- 规则没有条件、字段未注册、运算符或值来源不兼容、列名不合法时抛出 `DataPermissionException`，SQL 不会执行。
-
-身份读取（登录、刷新令牌、个人中心）使用未标注 `@DataPermission` 的专用方法，不经过上述失败关闭分支；不要把「未登录的受保护查询」与「身份读取」混为一谈。
-
-## 数据资源与规则
-
-规则挂在一个数据资源下，资源在数据库中注册，界面只能使用已注册的字段与运算符。
-
-| 表 | 作用 | 租户隔离 |
-|:---|:-----|:---------|
-| `sys_data_resource` | 资源定义，记录资源标识、表名、部门列、归属人列、租户管理员是否豁免 | 平台全局 |
-| `sys_data_resource_field` | 资源字段，记录字段标识、列名、值类型、支持的运算符、是否加密、是否允许写入、脱敏类型 | 平台全局 |
-| `sys_data_rule` | 规则主体，按资源分组 | 租户内 |
-| `sys_data_rule_condition` | 规则条件，按顺序保存逻辑关系与值来源 | 租户内 |
-| `sys_role_data_rule` | 角色与规则的绑定 | 租户内 |
-| `sys_role_data_field` | 角色与字段访问策略的绑定 | 租户内 |
-
-资源表登记在 `continew-starter.tenant.ignore-tables`，所有租户共用同一份资源与字段定义；规则、条件与绑定关系带 `tenant_id`，各租户只能看到和维护自己的规则。内置资源 `system.user` 的 `admin_exempt` 为真，租户管理员在用户数据上不受规则约束。
-
-条件支持的值来源有 `FIXED`、`CURRENT_USER`、`CURRENT_DEPT`、`CURRENT_ROLE`，后三种在查询时从当前用户上下文取值，且只允许用于 `NUMBER` 类型字段；切换字段导致当前值来源不可用时，界面会重置为固定值。`IN`、`NOT_IN` 的固定值按英文逗号拆分，拆分后至少保留一个非空项才算合法；空串、纯空白或仅逗号在保存与查询两侧都会被拒绝，不再生成恒真或恒假条件。字段的 `operators` 为空表示不限制运算符，非空时只允许其中列出的运算符。
-
-`DataRuleSqlBuilder` 负责把规则转成 SQL 片段，只接受白名单内的标识符、数值与日期格式，字符串做转义，不拼接用户直接输入的 SQL。规则之间用 `OR` 连接；规则内部条件从左到右依次组合，每一步用括号显式包裹，例如 `A OR B AND C` 会生成 `((A OR B) AND C)`，不依赖数据库默认优先级。规则未配置任何条件时直接抛异常（fail-close），不退化为放行。
-
-### 加密字段
-
-字段被 `@FieldEncrypt` 加密存储时，`sys_data_resource_field.encrypted` 置为 1，表示该列存的是密文。加密字段的规则限制如下：
-
-- 仅支持 `EQ`、`NE`、`IN`、`NOT_IN` 四种运算符；`LIKE`、`NOT_LIKE`、区间比较等无法对密文生效的运算符在保存和查询时都会被拒绝。
-- 值来源仅支持 `FIXED`。`CURRENT_USER`、`CURRENT_DEPT`、`CURRENT_ROLE` 取到的是明文 ID 或编码，无法与密文比较。
-- 固定值按现有 `EncryptHelper` 加密后参与 SQL 比较，`IN`、`NOT_IN` 先按逗号拆分再逐个加密；拆分后为空同样拒绝保存与查询。
-- `phone`、`email` 的 `EQ`、`NE`、`IN`、`NOT_IN` 都有真实密文列的集成测试，空列表分支由单元测试覆盖。
-- 加密是确定性的，同明文得到同密文，因此等值与集合比较可以直接命中；不要为规则另建加密实现。
-
-用户资源的 `phone`、`email` 通过增量 Liquibase 变更集登记为加密字段，并把运算符收敛为 `EQ,NE,IN,NOT_IN`；不要修改已合并的初始化变更集。
-
-## 角色数据权限接口
-
-角色的数据范围、规则绑定与字段策略由 `GET/PUT /system/role/{id}/dataPermission` 维护，两个接口都要求 `system:role:dataPermission` 权限。
-
-查询响应 `RoleDataPermissionResp` 包含：
-
-| 字段 | 说明 |
-|:-----|:-----|
-| `dataScope` | 当前数据范围 |
-| `deptIds` | 自定义范围下已选部门 |
-| `deptCheckStrictly` | 部门选择是否独立勾选（不联动） |
-| `resources` / `rules` | 当前租户可用的资源与规则（含已停用规则） |
-| `ruleIds` / `fields` | 已绑定的规则与字段策略；`fields` 每项含 `writable`，系统维护字段固定为不可写 |
-
-修改请求 `RoleDataPermissionReq` 提交同一个聚合体：`dataScope`、`deptIds`、`deptCheckStrictly`、`ruleIds` 与 `fields`。`DataRuleServiceImpl.updateRolePermission` 在同一事务内先调用 `RoleService.updateDataScope` 更新范围与 `sys_role_dept`，再替换 `sys_role_data_rule` 与 `sys_role_data_field`，因此界面上的「保存」不会出现只写入一部分的状态。`sys_data_resource_field.writable = 0` 的系统维护字段（用户、部门的创建人、创建时间、更新时间）只能配置为只读、脱敏或隐藏，提交读写会被拒绝；读取角色字段权限时也会把历史上遗留的读写值归一化为只读。
-
-`CUSTOM` 至少需要一个部门，非 `CUSTOM` 会把部门关联清空；系统内置角色直接拒绝修改。数据范围变更在事务提交后刷新该角色下用户的 `UserContext`，在线会话需重新登录或刷新令牌后生效；规则与字段策略在每次查询时读取数据库，保存后下一次请求即生效。
-
-## 配置权限边界与套餐上限
-
-`system:role:updatePermission`、`system:role:dataPermission`、`system:role:assign` 属于高信任配置权限：持有者可以配置套餐范围内的管理权限本身，系统不要求操作者持有每个被配置的业务权限，也不做「只能下授自身权限」的委派比较。权限码之外只收敛以下边界：
-
-| 场景 | 入口 | 校验 |
-|:-----|:-----|:-----|
-| 修改角色功能权限 | `PUT /system/role/{id}/permission` | 目标角色须存在、非内置、属于当前租户；提交菜单须存在且在当前租户套餐内 |
-| 修改角色数据权限/绑定规则字段 | `PUT /system/role/{id}/dataPermission` | 目标角色须存在、非内置、属于当前租户；`CUSTOM` 的部门须存在、未删除且属于当前租户；规则与字段须存在 |
-| 分配角色给用户 | `POST /system/role/{id}/user` | 目标角色须存在、非内置、属于当前租户 |
-| 用户新增/修改/导入赋权 | `system:user:updateRole` 之后 | 新增的角色集合须存在、非内置；未变更角色与跳过行不做额外校验 |
-
-套餐是租户侧菜单与权限的服务端上限：`MenuService.listCurrentTenantMenuIds` 以租户管理员角色（`admin`）的菜单关联返回当前套餐菜单，平台（默认租户）或未启用租户返回 `null` 表示不设上限，租户管理员角色缺失时返回空列表并按无可用菜单处理。角色功能权限保存时，超出套餐的菜单整体拒绝，不做静默截断；菜单树读取（`MenuService.tree`）对租户同样按排除集合裁剪，因此「保存校验」与「读取裁剪」使用同一份套餐边界。
-
-历史数据中已存在、但超出当前套餐的角色菜单关联，由应用启动时的 `TenantPackageMenuHistoryCleaner` 收敛：先将租户管理员角色（`admin`）的菜单关联重置为套餐菜单，使“管理员角色即套餐”的单源假设重新成立；再清理非内置角色的越界关联，并在事务提交后定向刷新这些角色的用户上下文，同时强制失效该租户的认证会话。越界清理入口只接受明确的套餐菜单列表：`null` 直接拒绝，空列表表示套餐已无菜单并撤销非内置角色的全部授权，调用方不得把表示“无上限”的 `null` 透传进来。清理不使用 Liquibase 变更集，因为 SQL 删除后无法反查受影响的角色与在线会话；该巡检幂等，每次启动都会执行，存量会话不会带着超额权限继续访问。之后每次套餐收缩仍由 `TenantServiceImpl.updateTenantMenu` 同步删除越界关联、补齐管理员菜单，并在提交后刷新受影响角色上下文。
-
-租户与套餐属于平台级资源：`TenantController`、`PackageController` 的 CRUD 与自定义接口在权限码之外统一经 `PlatformIdentityGuard.requirePlatformIdentity` 校验，只信任登录时由服务端写入会话的超级管理员角色与默认租户 ID，不信任 `X-Tenant-Id` 等请求头、路径租户或同名权限码。
-
-## 业务资源接入
+## 业务表接入
 
 <Steps>
 <Step>
 
-注册资源与字段。向 `sys_data_resource` 插入资源标识、表名及列名，向 `sys_data_resource_field` 插入允许筛选的字段。字段的 `operators` 决定界面上可选的运算符，`mask_type` 决定脱敏方式。资源标识建议沿用 `模块.实体` 形式，并在 common 的 `DataResourceConstants` 中加常量。
+确认表结构。数据权限按 `dept_id` 与 `create_user` 两列过滤，业务表至少要有其中一列，列名不同则在注解参数里改写。
 
 </Step>
 <Step>
 
-在 Mapper 方法上同时标注 `@DataPermission` 与 `@DataScopeResource`。`value` 填资源标识，`tableAlias` 与 XML 中主表别名一致。
+Mapper 继承 `DataPermissionMapper<T>`。基类已对 `selectList`（两个重载）与 `deleteById` 标注 `@DataPermission`，继承后这三个方法的查询与删除自动过滤。
+
+```java
+public interface GoodsMapper extends DataPermissionMapper<GoodsDO> {
+}
+```
+
+</Step>
+<Step>
+
+自定义查询方法按需加注解。XML 里写了别名的语句用 `tableAlias` 指定主表别名，拦截器拼条件时会带上别名前缀，多表 JOIN 不会拼错列。
 
 ```java
 @DataPermission(tableAlias = "t1")
-@DataScopeResource(value = DataResourceConstants.GOODS, tableAlias = "t1")
 IPage<GoodsDetailResp> selectGoodsPage(@Param("page") IPage<GoodsDO> page,
     @Param(Constants.WRAPPER) Wrapper<GoodsDO> queryWrapper);
 ```
 
-`@DataScopeResource` 由处理器按 `MappedStatement` 的 Mapper 类与方法名反射读取，只对显式标注的方法生效。只有同时标注 `@DataPermission` 的方法才会进入 SQL 改写；`DataPermissionMapper` 也只对 `selectList`（含分页重载）与 `deleteById` 标注，`selectById`、`selectCount`、`updateById`、`deleteByIds` 以及方法上的 `@Select` 都不会被拦截。需要保护其他方法时，在 Mapper 中重写并补上 `@DataPermission`，叠加规则时再加 `@DataScopeResource`，并用集成测试验证实际执行的 SQL。
-
-身份读取不要叠加数据权限：登录、刷新令牌与个人中心在完整用户上下文建立前就要读取用户，`selectById`、`updateById` 保持无注解；业务详情与更新先用带数据权限的 `selectList` 校验行范围，查不到即视为不存在。
+`UserMapper.selectUserPage` 就是这样标注的。未加注解的自定义方法不过滤，写新方法时默认都要加，除非确认该语句不该受数据范围约束。
 
 </Step>
 <Step>
 
-在响应出口应用字段策略。查询结果完成填充后、序列化或导出前调用 `DataFieldPermissionService.apply(resourceKey, list)`；该重载在角色未配置字段权限时按 `mask_type` 默认脱敏，适用于列表与导出等批量出口。
-
-```java
-List<GoodsDetailResp> list = this.list(query, sortQuery, this.getDetailClass());
-list.forEach(super::fill);
-dataFieldPermissionService.apply(DataResourceConstants.GOODS, list);
-```
-
-详情等需要保留原值回填的出口调用 `apply(resourceKey, list, false)`，只应用角色显式配置的字段策略。列表、详情、导出等每个出口都要调用，漏掉的出口不会受字段策略保护。
-
-</Step>
-<Step>
-
-在「系统管理 -> 菜单管理」选中关联资源的内置菜单（`sys_data_resource.menu_id`，当前为用户管理），在详情下方创建规则，再到「角色管理」左侧选中角色、在「数据权限」页签绑定。数据规则管理权限以「菜单管理」按钮权限的形式授予角色。数据范围、规则与字段策略在同一页保存，规则与字段策略每次查询时从数据库读取，保存后下一次请求生效；角色数据范围仍随 `UserContext` 缓存，修改后需要重新登录或刷新令牌。
+配置角色数据范围。在「角色管理」编辑角色，「数据权限」选五种范围之一；选「自定义」时勾选可见部门，保存进 `sys_role_dept`。重新登录或刷新令牌后生效（数据范围随 `UserContext` 缓存）。
 
 </Step>
 </Steps>
 
-## 拦截范围
+## 注解参数与默认列名
 
-数据权限只改写标注 `@DataPermission` 的 Mapper 方法，是否存在业务注解不代表其他 SQL 已受保护。当前实际接入范围：
+`@DataPermission` 的全部参数都有默认值，列名与 admin 建表约定一致时才可省略。
 
-| 方法 | 是否拦截 | 说明 |
-|:-----|:---------|:-----|
-| `UserMapper.selectList(Wrapper)` | 是 | 数据范围 + 资源规则 |
-| `UserMapper.selectList(IPage, Wrapper)` | 是 | 数据范围 + 资源规则 |
-| `UserMapper.selectUserPage` / `selectUserList` | 是 | 联表查询，按 `tableAlias = "t1"` 定位主表 |
-| `UserRoleMapper.selectUserPage` | 是 | 角色成员分页，按 `tableAlias = "t2"` 定位 `sys_user` |
-| `UserMapper.deleteById` | 标注但运行不可用 | 已标注 `@DataPermission`，实际执行会在参数绑定阶段抛 `Parameter 'updateUser' not found`，不能视为已受保护；业务删除统一走 `deleteByIds`，也不在删除主路径上 |
-| `selectById`、`selectCount`、`updateById` | 否 | 未标注；详情与更新需先用带数据权限的查询校验行范围。集成测试以未过滤基线精确比对 `selectCount`，避免把缺口误写成已保护 |
-| `deleteByIds` | 否 | 服务层批量删除使用该方法，既未标注也不进入拦截，属于 Starter 尚未覆盖的缺口 |
-| `selectByUsername`、`selectByPhone`、`selectByEmail` | 否 | 身份读取专用，不应叠加数据权限 |
-| 自定义 `@Select` / XML 查询 | 否 | 需在方法上显式补注解并验证 SQL |
-| 同名重载方法 | 注解按方法名匹配 | 处理器与 Starter 的注解缓存都只按方法名反射，同名重载中任一重载标注后，其他重载也会套用同一注解；新增重载需避免同名混用并补集成测试 |
+| 参数 | 默认值 | 用途 |
+|:-----|:-------|:-----|
+| `tableAlias` | 空 | 主表别名 |
+| `id` | `id` | 部门表主键列名（`DEPT_AND_CHILD` 子查询用） |
+| `deptId` | `dept_id` | 部门 ID 列名 |
+| `userId` | `create_user` | 用户 ID 列名（`SELF` 用） |
+| `roleId` | `role_id` | 角色 ID 列名（`CUSTOM` 子查询用） |
+| `deptTableAlias` | `sys_dept` | 部门表表名 |
+| `roleDeptTableAlias` | `sys_role_dept` | 角色-部门关联表表名 |
 
-`UPDATE`、`DELETE`、`COUNT` 与任意联表查询不会因为接口存在注解就自动获得保护。新增拦截点必须同时补集成测试，确认过滤条件进入实际 SQL；框架缺口记录为 Starter 待办，不在业务侧伪装成已保护。
-
-## 入口分类矩阵
-
-`continew-tests/src/test/resources/data-permission/entry-matrix.tsv` 以「服务操作/调用目的」为主键，逐行登记入口 Handler、插件状态、资源、功能权限、对象边界、字段策略、例外与用例。与路由快照的分工：
-
-- 路由快照回答「实际注册了哪些映射」，并锁定默认配置下的完整 Handler 集合。
-- 分类矩阵回答「每个入口属于哪类服务操作、受哪层控制、对应用哪个用例」，默认状态、调度禁用兜底、调度启用与内部调用分列登记。
-- `EntryClassificationMatrixTest` 断言默认与调度禁用入口恰好覆盖路由快照中的全部 Handler，且每个 Handler 只登记一次；调度启用的 10 个 Handler 与内部调用 `DeptUserPolicyLockTargetResolver#resolve` 单独断言。
-- `RouteInventoryEnabledPluginIntegrationTest` 用独立 Spring 上下文打开 `snail-job.enabled`，从真实 `RequestMappingHandlerMapping` 确认调度控制器注册、禁用兜底控制器不再注册。
-
-新增 Handler 必须同时更新快照与矩阵，否则测试失败。
-
-带 `sign` 参数的请求由开放接口签名链路完成应用级认证，不存在登录用户上下文，数据权限处理器不套用角色数据范围；其可访问范围由签名校验与接口自身授权控制。该分支不能扩展到普通未登录请求：没有 `sign` 且没有登录态时，标注 `@DataScopeResource` 的查询仍按上表失败关闭。
-
-## 路由清单维护
-
-`continew-tests/src/test/resources/data-permission/route-inventory.txt` 是由真实 `RequestMappingHandlerMapping` 生成的路由快照，记录请求方法、路径、参数、请求头、`consumes`/`produces` 与处理方法，用于评审和文档核对，不参与运行时鉴权。
-
-- 快照运行于 dev 配置，调度插件默认关闭（`snail-job.enabled = false`），因此包含 `/schedule/**` 的兜底映射而不含调度任务接口。
-- 新增、删除或修改映射后，`RouteInventoryIntegrationTest` 会失败。确认路由变更符合预期后，用测试输出的 `continew-tests/target/route-inventory-actual.txt` 覆盖快照。
-- 权限仍由 `@SaCheckPermission`、CRUD 接口权限码与开放接口签名链路控制，路由清单不替代权限配置。
-
-## 字段访问策略
-
-`sys_role_data_field.access` 取值 1 到 4，对应读写、只读、脱敏、隐藏。用户持多个角色时按「隐藏优先，其次脱敏，最后只读」合并：
-
-- 任一角色配置隐藏时结果为隐藏。
-- 无隐藏但存在脱敏时结果为脱敏。
-- 无隐藏、脱敏但存在只读时结果为只读。
-- 全部为读写时结果为读写。
-
-应用结果时，隐藏字段在响应对象中置空；脱敏按字段注册的 `mask_type` 调用 `DesensitizedUtil` 处理；读写与只读保留原值。列表与导出出口对注册了非默认 `mask_type` 的字段默认脱敏，角色显式授予读写或只读后才返回原值；详情出口保留原值供编辑，仅按显式字段策略处理。未登录与超级管理员直接跳过。
-
-### 写入协议与字段元数据
-
-`sys_data_resource_field.writable` 标识该字段是否允许业务写入，系统维护字段固定为不可写，即便角色策略配置为读写也不会因此变成可修改字段。未显式配置字段策略时沿用现有默认脱敏与业务 DTO 可写性，默认列表脱敏不等同于禁止写入；字段策略对写入的约束由业务入口强制校验，不能只依赖前端禁用输入框。
-
-更新请求需要区分「未传」与「显式提交 null」：
-
-- 未传字段保留原值，不能因为客户端省略只读或隐藏字段而覆盖或清空数据。
-- 显式提交 `null` 只能清空业务允许为空的字段（用户为 `email`、`phone`、`description`）；必填或非空字段提交 `null` 直接被拒绝。
-- `READ_WRITE` 字段按原业务 DTO 允许范围写入；`READ_ONLY` 字段省略时保留原值，提交与原值相同的值可接受，提交不同值拒绝整笔请求；`MASK`、`HIDDEN` 字段视为客户端应省略的字段，主动提交（包括脱敏占位符、空串或 `null`）直接拒绝，不通过识别星号或占位字符串猜测意图，也不静默丢弃修改。
-- 服务端合并合法可写值后，用包含原值与新值的有效对象重新执行完整性校验，不以放宽必填注解替代完整性校验。创建请求保留原本的必填契约；必填字段被配置为不可写且服务端没有合法默认值时，明确拒绝创建，不能借必填要求绕过字段权限。导入创建与导入更新遵守同一套字段约束。
-
-用户资源提供 `GET /system/user/field/permission` 返回当前登录主体合并后的有效字段权限（`fieldKey`、`fieldName`、`writable`、`access`），要求 `system:user:create` 或 `system:user:update` 任一权限。接口按当前主体的角色在服务端合并策略，不放开角色管理接口，也不让前端自行拼接所有角色策略；超级管理员与未配置字段均按字段默认可写性返回（不可写字段默认只读）。前端表单的输入框可用性、必填标记、校验与提交载荷都使用这份元数据，元数据请求失败、为空或缺少已登记字段时失败关闭，不恢复为全字段可写。个人中心与身份初始化使用各自的字段契约，不做管理页面字段写入校验。
-
-## 用户入口的统一边界
-
-用户管理的读取入口（分页、列表、详情、导出、角色成员分页与关联用户 ID）统一按数据范围过滤；写入入口（新增、修改、删除、重置密码、分配角色、导入、角色侧绑定与解绑）在写入前用同一套受保护查询解析目标，查不到即拒绝，不使用前端提交的 ID 直接落库。更新、删除、重置密码与导入更新在同一事务内对目标行追加 `FOR UPDATE`，避免「校验时可见、写入时已被移出范围」的竞态。
-
-目标部门另行校验，不能由数据规则放宽：`DeptService.checkManageableDepts(deptIds, resourceKey)` 要求目标部门存在、属于当前租户，并落在操作人角色对应的部门集合内。`DEPT` 与 `SELF` 只包含操作人所属部门，`DEPT_AND_CHILD` 包含其全部下级，`CUSTOM` 取 `sys_role_dept` 中配置的部门，`ALL` 与超级管理员不受限；租户管理员仅在 `resourceKey` 对应资源声明 `admin_exempt = 1` 时不受限。数据规则只影响行可见性，不扩大可管理的目标部门。
-
-三类选树各自独立，不共享查询键或接口：
-
-- 用户新增/迁移：`GET /system/user/dept/tree`，要求 `system:user:create` 或 `system:user:update`，按 `system.user` 资源的可管理范围构建。
-- 部门新增/移动：`GET /system/dept/target/tree`，要求 `system:dept:create` 或 `system:dept:update`，按 `system.dept` 资源的可管理范围构建。
-- 角色自定义数据范围：`GET /system/role/dept/tree`，只要求 `system:role:dataPermission`，返回当前租户全部部门，不套用操作者的业务数据范围。
-
-前两类目标树会把仅用于保持层级可达的祖先标记为 `navigationOnly = true`，前端将其禁用并隐藏行操作；该标记不改变业务列表的可见范围。角色配置树不产生导航节点。
-
-导入先按用户名查询范围内的已有用户，再用不带数据权限的 `UserMapper.selectUniqueConflicts` 按用户名、邮箱、手机号查询全租户占用情况，并与范围内可见用户比对。命中了范围外用户时整批拒绝，既不按新增写入触发唯一索引错误，也不通过差异化的报错暴露范围外账号。
-
-角色侧解绑只允许操作范围内的关联用户，批次内越界即整批拒绝。用户角色或部门变更、角色侧解绑成功后，均通过 `TransactionUtils.afterCommit` 刷新在线用户会话中的角色、权限与部门快照，回滚时不写入会话；旧令牌下一次请求按新范围过滤。
-
-部门写入同样先解析完整影响集再落库。`DeptMapper.selectList`（含分页重载）标注部门资源，业务读取与写入前的范围校验走受保护查询；`selectAllInternal`、`selectByIdsInternal`、`selectByIdForUpdate`、`selectByIdsForUpdate`、`selectDescendants*` 等固定用途查询不套业务数据范围，只保留租户边界，用于导航祖先、锁定行、校验层级与枚举影响集；业务读取后的导航祖先补全按 ID 分批取行，不读取整租户部门表。移动部门时先按 ID 升序锁定当前行与目标上级，再锁定完整子树并逐节点核对可管理范围，任一节点越界即拒绝整个移动，事务内重写整棵子树的 `ancestors`；禁用、删除前锁定完整子树，分别要求先禁用下级、先清空下级与直属用户。锁后范围复核使用锁定读到的当前行，不依赖锁前查询或一级缓存结果；锁定 ID 统一排序以避免双事务交叉移动/删除时形成环，认证策略锁只负责会话刷新目标，不替代业务行的 `FOR UPDATE`。部门禁用成功后在事务提交后失效直属用户的刷新会话，回滚不刷新会话；`jwt-simple` 模式下已签发的 Access Token 仍会按原有效期可用。
-
-编辑部门或用户时，若原上级/原所属部门不在当前可操作树内，前端会在选择数据中补一个禁用的原归属节点用于回显；未改动归属时按原值提交，后端只在归属实际变化时校验新目标的可管理范围。
+<Callout type="info">
+`DEPT_AND_CHILD` 依赖 `sys_dept.ancestors` 列做层级匹配，MySQL 用 `find_in_set`，PostgreSQL用 `concat + LIKE`。默认处理器目前只支持这两种数据库；其他数据库使用该范围时会抛 `DataPermissionException` 并中断查询，需要自定义 `DataPermissionHandler` 实现对应方言。
+</Callout>
 
 ## 使用现状
 
-`UserMapper` 的 `selectList`（含分页重载）、`selectUserPage`、`selectUserList` 与 `deleteById` 标注了 `@DataScopeResource(DataResourceConstants.USER)`，联表查询按 `t1` 别名过滤；`deleteById` 因框架参数绑定缺陷当前运行不可用，业务删除实际走未标注的 `deleteByIds`；SQL 层 `deleteByIds` 未进入数据范围拦截，操作层由 `UserServiceImpl.delete` 先以受保护的 `selectList` 校验选择集兜底，越界 ID 会按选择集缺失拒绝删除。详情与更新通过带数据范围过滤的查询校验行范围；登录、刷新令牌与个人中心等身份读取使用不带数据权限的 `selectById`。用户业务在分页、列表、详情与导出出口调用 `DataFieldPermissionService`，因此用户管理同时具备数据范围、数据规则与字段策略。`AppMapper` 只继承 `DataPermissionMapper`，登录态下的列表查询与单 ID 删除按角色数据范围过滤；带 `sign` 的开放接口调用由签名链路认证，不套用登录用户的数据范围。
-
-`DeptMapper.selectList`（含分页重载）标注 `@DataPermission(deptId = "id")` 与 `@DataScopeResource(DataResourceConstants.DEPT)`，部门详情与列表按部门资源范围过滤，并为过滤后的结果补全最小导航祖先。`UserMapper.selectIdsByDeptId`、`countByDeptIds` 与 `DeptMapper` 的锁定/影响集查询不带数据权限注解，供登录初始化、完整性校验、策略锁目标与写入影响集使用；它们仍受租户行级隔离约束，不能用来替代业务读取。
-
-### 文件与上传会话
-
-`sys_file` 不注册按创建人过滤的数据范围资源，文件管理保持当前租户内共享文件空间语义：持有对应功能权限的本租户成员可以访问该租户文件，不按 `create_user` 隔离。租户行级隔离覆盖文件分页、统计、查重、目录递归大小、批量删除与回收站；批量删除在条件更新后校验受影响行数，混入不存在或其他租户 ID 时整批回滚，待删目录非空也会回滚逻辑删除；回收站还原与彻底删除先按当前租户读取回收记录，清空只处理当前租户。`FileMapper.countRecycleBinReferences` 通过 `@Select` 中的标量子查询统计回收站引用，MyBatis-Plus 的租户拦截器不会给这类标量子查询注入 `tenant_id`。启用租户且未忽略时，两个子查询都显式带 `AND tenant_id = #{tenantId}`；租户关闭或忽略时省略该条件，避免空租户参数导致漏计。
-
-上传进度与分片会话按 `{tenantId}:{userId}` 归属，不随文件空间共享（`UploadOwnershipUtils`）。进度键为 `file:upload:progress:{tenantId}:{userId}:{uploadTaskId}`，分片复用映射键为 `multipart:md5_to_upload:{tenantId}:{userId}:{sessionKey}`，每个 `uploadId` 另以 `multipart:owner:{uploadId}` 绑定归属，分片会话、分片列表与完成、取消在读取或写入前校验归属。查询不属于当前用户的进度返回 `NOT_FOUND`（不含文件 ID 与 URL），对不属于当前用户的 `uploadId` 执行上传分片、完成或取消返回 `system.file.invalidUploadId`；归属上下文缺失时失败关闭并返回业务拒绝 `system.dataPermission.contextMissing`，匿名请求由认证拦截返回 HTTP 401。
-
-同一用户并发初始化相同上传维度时，复用映射可能被另一会话覆盖。`FileRecorderImpl.deleteSessionKeyMapping(sessionKey, uploadId)` 使用 Redisson `RMap.remove("uploadId", uploadId)` 原子比较并删除，正常完成、取消与初始化失败回滚都只删除仍指向当前会话的映射，保留另一会话的续传入口。回滚先中止当前会话的存储上传，中止失败时保留 Redis 状态供重试；映射清理失败只记录告警，不覆盖初始化异常。仅本次初始化登记的待处理会话会执行回滚，进程重启、跨实例或重试导致内存待处理记录缺失时，保留已有归属键、会话与存储上传，避免误清理既有会话。分片归属变更与取消分片通过同一把上传会话锁串行化，等待超过 5 秒或等待被中断返回 `system.file.multipartBusy`，不中止存储上传或删除会话；释放归属锁失败仅记录告警，保留原业务结果。取消时在归属锁内校验归属并按会话的存储、桶与路径中止分片。
-
-升级前已处于进行中的分片会话不存在 `multipart:owner:{uploadId}` 归属键，升级后无法继续上传、完成或取消，需重新发起上传。Redis 会话元数据与归属键在 24 小时后过期，物理临时分片不会随 Redis TTL 自动删除，仍需依赖存储生命周期规则或人工清理。
-
-后续业务模块按上面的接入步骤套用即可，不需要在 Service 里手写过滤逻辑。规则与绑定关系的管理接口位于 `/system/data/rule` 与 `/system/role/{id}/dataPermission`，使用说明见[数据规则](/docs/admin/manual/system/data-rule)与[角色管理](/docs/admin/manual/system/role)。
-
-## 验证入口
-
-| 测试 | 锁定的行为 |
-|:-----|:-----------|
-| `AdminDataPermissionHandlerTest` | 身份真值表、ALL 短路、规则与数据范围 OR 合并、部门资源 SELF→DEPT 映射、CUSTOM 子查询列与缺失部门上下文失败关闭 |
-| `DataRuleSqlBuilderTest` / `DataRuleServiceImplValidationTest` | 运算符与值类型、加密字段限制、非法条件拒绝、不可写字段列表归一化与读写配置拒绝 |
-| `DataFieldPermissionServiceImplTest` | 多角色字段策略合并、元数据默认值与系统字段只读、未登录/上下文缺失/资源缺失失败关闭 |
-| `UserServiceImplFieldPolicyTest` | 未传与显式 null、只读同值放行与改值拒绝、脱敏/隐藏写入拒绝、必填字段创建拒绝、导入字段约束与元数据缺失失败关闭 |
-| `DataPermissionEncryptedRuleIntegrationTest` | 库内确为密文；`EQ`、`NE`、`IN`、`NOT_IN` 真实密文命中；未登录、上下文缺失、资源停用失败关闭 |
-| `DataPermissionDeptScopeIntegrationTest` / `DataPermissionScopeIntegrationTest` | 五种范围中的 DEPT、DEPT_AND_CHILD、SELF、CUSTOM，多角色并集与联表分页 |
-| `DataPermissionDeptResourceIntegrationTest` | 部门资源以 `sys_dept.id` 过滤：DEPT/SELF 本部门、DEPT_AND_CHILD 子树、CUSTOM 取 `sys_role_dept`；内部查询保留租户边界且不套数据范围 |
-| `DeptManageableScopeIntegrationTest` | 目标部门校验对五种范围、超级管理员、租户管理员豁免与不存在部门的判定；三类树的可选节点与导航节点标记 |
-| `DeptServiceImplTest` | 目标部门校验、选树导航、创建/移动/禁用/删除边界、移动影响集越界整单拒绝、子树祖先重写与提交后会话刷新 |
-| `DataPermissionMapperScopeTest` | 哪些 Mapper 方法真正标注并进入拦截范围，含角色成员分页与唯一字段冲突探测 |
-| `DataPermissionBoundaryApiTest` | HTTP 层未认证、会话上下文缺失、资源停用、字典入口、合法/缺失/伪造签名入口的拒绝与放行及无副作用 |
-| `FileDataBoundaryIntegrationTest` | `sys_file` 标量子查询显式租户条件、文件/回收站/统计/查重/目录递归的租户隔离、批量删除（含空 ID 与越权混入）与目录非空回滚、上传进度与分片会话归属失败关闭、真实 Redis 下复用映射条件删除及并发初始化回滚保留其他会话 |
-| `FileDataBoundaryApiTest` | HTTP 层文件权限矩阵与公共上传例外、跨租户全入口与批量整批拒绝（含空 ID）、上传进度与分片会话归属隔离、匿名拒绝及数据库/Redis 状态无副作用（不探测物理存储） |
-| `EntryClassificationMatrixTest` / `RouteInventoryEnabledPluginIntegrationTest` | 入口分类矩阵覆盖全部默认 Handler，调度启用/禁用状态与内部调用单独登记 |
-| `RouteInventoryIntegrationTest` | 路由快照与基线一致 |
-| `BaseControllerPreHandleTest` / `SaExtensionInterceptorTest` | 权限码生成、sign 参数与字典入口跳过、异常与正常完成后的上下文清理 |
-
-带 `sign` 参数只表示请求交给开放接口签名链路处理，本层跳过权限码校验不等于认证通过；签名校验由开放接口拦截器负责。签名通过后数据权限处理器不套登录用户范围，`DataPermissionBoundaryApiTest` 断言合法签名请求成功、未签名请求返回 401、带 `sign` 但签名错误的请求被拒绝，并对照普通用户查询验证拒绝请求没有写入副作用。
-
-## 数据库升级验证
-
-`data-permission-encrypted-field-mysql` 与 `data-permission-field-writable-mysql` 均为增量变更集，不修改已合并的建表或初始化数据变更集。`writable` 变更集新增字段可写标记并把用户、部门的系统维护字段置为不可写，MySQL 与 PostgreSQL 两套 SQL 同步提供；PostgreSQL 侧已做静态核对，尚未在真实 PostgreSQL 实例执行。已在 MySQL 8.4.13 测试库上验证旧结构升级：删除 `sys_data_resource_field.encrypted` 列并移除该变更集的 `DATABASECHANGELOG` 记录后启动应用，Liquibase 仅重放该增量变更集，列被重新添加，`phone`、`email` 的 `encrypted` 置为 1、`operators` 收敛为 `EQ,NE,IN,NOT_IN`。PostgreSQL SQL 已同步提供并做静态核对，尚未在真实 PostgreSQL 实例执行，发布前需在 PG 环境补跑同一升级路径。
+admin 内置两处使用方。`UserMapper` 让用户列表按角色的数据范围过滤，`AppMapper`（能力开放插件）让应用列表受同一套规则约束。新增业务模块时按上面的接入步骤套用即可，不需要再写过滤逻辑。
 
 ## 完整参考实现
 
-- [AdminDataPermissionHandler（范围与规则合并）](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/config/AdminDataPermissionHandler.java)
-- [DataScopeResource（资源标记注解）](https://github.com/continew-org/continew-admin/blob/dev/continew-common/src/main/java/top/continew/admin/common/annotation/DataScopeResource.java)
-- [DataRuleSqlBuilder（规则转 SQL）](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/config/DataRuleSqlBuilder.java)
-- [DataFieldPermissionServiceImpl（字段策略合并与应用）](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/service/impl/DataFieldPermissionServiceImpl.java)
-- [DataRuleController（规则与资源接口）](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/controller/DataRuleController.java)
 - [DataPermissionMapper（Mapper 基类）](https://github.com/continew-org/continew-admin/blob/dev/continew-common/src/main/java/top/continew/admin/common/base/mapper/DataPermissionMapper.java)
 - [DefaultDataPermissionUserDataProvider（用户数据提供）](https://github.com/continew-org/continew-admin/blob/dev/continew-common/src/main/java/top/continew/admin/common/config/mybatis/DefaultDataPermissionUserDataProvider.java)
-- [UserMapper（注解实际用法）](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/mapper/user/UserMapper.java)
-- [DefaultDataPermissionHandler（Starter，SQL 拼接）](https://github.com/continew-org/continew-starter/blob/dev/continew-starter-extension/continew-starter-extension-datapermission/continew-starter-extension-datapermission-mp/src/main/java/top/continew/starter/extension/datapermission/handler/DefaultDataPermissionHandler.java)
+- [UserMapper（@DataPermission 实际用法）](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/mapper/user/UserMapper.java)
+- [DefaultDataPermissionHandler（starter，SQL 拼接）](https://github.com/continew-org/continew-starter/blob/dev/continew-starter-extension/continew-starter-extension-datapermission/continew-starter-extension-datapermission-mp/src/main/java/top/continew/starter/extension/datapermission/handler/DefaultDataPermissionHandler.java)

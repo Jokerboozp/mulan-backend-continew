@@ -20,7 +20,6 @@ import top.continew.admin.system.model.entity.RoleMenuDO;
 import top.continew.starter.data.service.IService;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * 角色和菜单业务接口
@@ -35,7 +34,7 @@ public interface RoleMenuService extends IService<RoleMenuDO> {
      *
      * @param menuIds 菜单 ID 列表
      * @param roleId  角色 ID
-     * @return 关联关系是否已变更（true：已变更，含置空撤销；false：无变更）
+     * @return 是否新增成功（true：成功；false：无变更/失败）
      */
     boolean add(List<Long> menuIds, Long roleId);
 
@@ -45,23 +44,6 @@ public interface RoleMenuService extends IService<RoleMenuDO> {
      * @param roleIds 角色 ID 列表
      */
     void deleteByRoleIds(List<Long> roleIds);
-
-    /**
-     * 根据菜单 ID 列表查询角色 ID 列表
-     *
-     * @param menuIds 菜单 ID 列表
-     * @return 角色 ID 列表
-     * @since 5.0.0
-     */
-    Set<Long> listRoleIdByMenuIds(List<Long> menuIds);
-
-    /**
-     * 根据菜单 ID 列表删除
-     *
-     * @param menuIds 菜单 ID 列表
-     * @since 5.0.0
-     */
-    void deleteByMenuIds(List<Long> menuIds);
 
     /**
      * 根据角色 ID 列表查询

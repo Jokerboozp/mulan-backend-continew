@@ -37,6 +37,6 @@ public class CommonStatusUpdateReq implements Serializable {
      * 状态
      */
     @Schema(description = "状态", example = "1")
-    @NotNull(message = "{validation.status.invalid}")
+    @NotNull(message = "状态无效")
     private DisEnableStatusEnum status;
 }

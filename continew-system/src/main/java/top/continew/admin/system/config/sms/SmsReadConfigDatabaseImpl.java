@@ -49,17 +49,17 @@ public class SmsReadConfigDatabaseImpl implements SmsReadConfig {
         if (DisEnableStatusEnum.DISABLE.equals(smsConfig.getStatus())) {
             return null;
         }
-        return SmsConfigUtils.from(smsConfig);
+        return SmsConfigUtil.from(smsConfig);
     }
 
     @Override
     public List<BaseConfig> getSupplierConfigList() {
         SmsConfigQuery query = new SmsConfigQuery();
         query.setStatus(DisEnableStatusEnum.ENABLE);
-        List<SmsConfigResp> smsConfigs = smsConfigService.list(query, null);
-        if (CollUtil.isEmpty(smsConfigs)) {
+        List<SmsConfigResp> list = smsConfigService.list(query, null);
+        if (CollUtil.isEmpty(list)) {
             return List.of();
         }
-        return CollUtils.mapToList(smsConfigs, SmsConfigUtils::from);
+        return CollUtils.mapToList(list, SmsConfigUtil::from);
     }
 }

@@ -43,26 +43,22 @@ public class PackageMenuServiceImpl implements PackageMenuService {
     @Transactional(rollbackFor = Exception.class)
     public boolean add(List<Long> menuIds, Long packageId) {
         // 检查是否有变更
-        List<Long> existingMenuIds = baseMapper.lambdaQuery()
+        List<Long> oldMenuIdList = baseMapper.lambdaQuery()
             .select(PackageMenuDO::getMenuId)
             .eq(PackageMenuDO::getPackageId, packageId)
             .list()
             .stream()
             .map(PackageMenuDO::getMenuId)
             .toList();
-        if (CollUtil.isEmpty(CollUtil.disjunction(menuIds, existingMenuIds))) {
+        if (CollUtil.isEmpty(CollUtil.disjunction(menuIds, oldMenuIdList))) {
             return false;
         }
-        // 删除原有关联，此后关联关系即视为已变更：置空撤销时没有新关联可插入，
-        // 但数据库撤销已生效，须返回变更结果以触发租户角色的关联菜单同步
+        // 删除原有关联
         baseMapper.lambdaUpdate().eq(PackageMenuDO::getPackageId, packageId).remove();
         // 保存最新关联
-        List<PackageMenuDO> packageMenus =
+        List<PackageMenuDO> newList =
             CollUtils.mapToList(menuIds, menuId -> new PackageMenuDO(packageId, menuId));
-        if (CollUtil.isEmpty(packageMenus)) {
-            return true;
-        }
-        return baseMapper.insertBatch(packageMenus);
+        return baseMapper.insertBatch(newList);
     }
 
     @Override
@@ -74,14 +70,5 @@ public class PackageMenuServiceImpl implements PackageMenuService {
             .stream()
             .map(PackageMenuDO::getMenuId)
             .toList();
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void deleteByMenuIds(List<Long> menuIds) {
-        if (CollUtil.isEmpty(menuIds)) {
-            return;
-        }
-        baseMapper.lambdaUpdate().in(PackageMenuDO::getMenuId, menuIds).remove();
     }
 }

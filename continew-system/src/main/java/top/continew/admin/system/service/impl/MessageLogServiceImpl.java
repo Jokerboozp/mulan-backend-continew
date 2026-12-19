@@ -46,11 +46,11 @@ public class MessageLogServiceImpl implements MessageLogService {
         if (CollUtil.isEmpty(messageIds)) {
             return;
         }
-        List<MessageLogDO> messageLogs = CollUtils
+        List<MessageLogDO> list = CollUtils
             .mapToList(messageIds,
                 messageId -> new MessageLogDO(messageId, userId,
                     LocalDateTime.now(GlobalConstants.DEFAULT_ZONE_ID)));
-        baseMapper.insert(messageLogs);
+        baseMapper.insert(list);
     }
 
     @Override

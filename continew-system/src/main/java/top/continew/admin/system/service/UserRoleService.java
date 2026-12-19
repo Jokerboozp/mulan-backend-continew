@@ -60,18 +60,6 @@ public interface UserRoleService {
     boolean assignRoleToUsers(Long roleId, List<Long> userIds);
 
     /**
-     * 租户初始化专用：为内置管理员用户绑定内置管理员角色，绕过系统内置用户守卫。
-     * <p>
-     * 仅允许租户初始化流程调用，常规分配请使用 {@link #assignRoleToUsers(Long, List)}。
-     * </p>
-     *
-     * @param roleId  角色 ID
-     * @param userIds 用户 ID 列表
-     * @return 是否成功
-     */
-    boolean assignRoleToUsersForInit(Long roleId, List<Long> userIds);
-
-    /**
      * 根据 ID 删除
      *
      * @param ids ID 列表
@@ -88,9 +76,9 @@ public interface UserRoleService {
     /**
      * 批量插入
      *
-     * @param userRoles 数据集
+     * @param list 数据集
      */
-    void saveBatch(List<UserRoleDO> userRoles);
+    void saveBatch(List<UserRoleDO> list);
 
     /**
      * 根据用户 ID 查询
@@ -107,15 +95,6 @@ public interface UserRoleService {
      * @return 用户 ID 列表
      */
     List<Long> listUserIdByRoleId(Long roleId);
-
-    /**
-     * 根据角色 ID 查询当前用户数据范围内的关联用户 ID
-     *
-     * @param roleId 角色 ID
-     * @return 用户 ID 列表
-     * @since 5.0.0
-     */
-    List<Long> listScopedUserIdByRoleId(Long roleId);
 
     /**
      * 根据角色 ID 判断是否已被用户关联

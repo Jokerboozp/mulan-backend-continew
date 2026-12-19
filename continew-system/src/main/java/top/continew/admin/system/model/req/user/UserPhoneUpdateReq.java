@@ -42,22 +42,22 @@ public class UserPhoneUpdateReq implements Serializable {
      * 新手机号
      */
     @Schema(description = "新手机号", example = "13811111111")
-    @NotBlank(message = "{validation.user.newPhone.required}")
-    @Mobile(message = "{validation.user.newPhone.format}")
+    @NotBlank(message = "新手机号不能为空")
+    @Mobile(message = "新手机号格式不正确")
     private String phone;
 
     /**
      * 验证码
      */
     @Schema(description = "验证码", example = "888888")
-    @NotBlank(message = "{validation.captcha.required}")
-    @Length(max = 6, message = "{validation.captcha.invalid}")
+    @NotBlank(message = "验证码不能为空")
+    @Length(max = 6, message = "验证码无效")
     private String captcha;
 
     /**
      * 当前密码
      */
     @Schema(description = "当前密码", example = "RSA 公钥加密的当前密码")
-    @NotBlank(message = "{validation.user.currentPassword.required}")
+    @NotBlank(message = "当前密码不能为空")
     private String oldPassword;
 }

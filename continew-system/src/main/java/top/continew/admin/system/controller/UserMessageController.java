@@ -31,7 +31,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import top.continew.admin.common.context.UserContextHolder;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.enums.NoticeMethodEnum;
 import top.continew.admin.system.enums.NoticeScopeEnum;
 import top.continew.admin.system.model.query.MessageQuery;
@@ -44,6 +43,7 @@ import top.continew.admin.system.model.resp.notice.NoticeResp;
 import top.continew.admin.system.model.resp.notice.NoticeUnreadCountResp;
 import top.continew.admin.system.service.MessageService;
 import top.continew.admin.system.service.NoticeService;
+import top.continew.starter.core.util.validation.CheckUtils;
 import top.continew.starter.extension.crud.model.query.PageQuery;
 import top.continew.starter.extension.crud.model.req.IdsReq;
 import top.continew.starter.extension.crud.model.resp.BasePageResp;
@@ -71,7 +71,7 @@ public class UserMessageController {
 
     @Log(ignore = true)
     @Operation(summary = "查询未读消息数量", description = "查询当前用户的未读消息数量")
-    @Parameter(name = "detail", description = "是否查询详情", example = "true", in = ParameterIn.QUERY)
+    @Parameter(name = "isDetail", description = "是否查询详情", example = "true", in = ParameterIn.QUERY)
     @GetMapping("/unread")
     public MessageUnreadResp countUnreadMessage(@RequestParam(required = false) Boolean detail) {
         return messageService.countUnreadByUserId(UserContextHolder.getUserId(), detail);
@@ -89,10 +89,11 @@ public class UserMessageController {
     @GetMapping("/{id}")
     public MessageDetailResp getMessage(@PathVariable Long id) {
         MessageDetailResp detail = messageService.get(id);
-        AdminMessages.check(detail == null, "system.message.unavailable");
-        AdminMessages.check(NoticeScopeEnum.USER.equals(detail.getScope()) && !CollUtil
-            .contains(detail.getUsers(), UserContextHolder.getUserId().toString()),
-            "system.message.unavailable");
+        CheckUtils.throwIfNull(detail, "消息不存在或无权限访问");
+        CheckUtils.throwIf(
+            NoticeScopeEnum.USER.equals(detail.getScope()) && !CollUtil
+                .contains(detail.getUsers(), UserContextHolder.getUserId().toString()),
+            "消息不存在或无权限访问");
         messageService.readMessage(Collections.singletonList(id), UserContextHolder.getUserId());
         detail.setIsRead(true);
         return detail;
@@ -120,8 +121,8 @@ public class UserMessageController {
     @Operation(summary = "查询未读公告数量", description = "查询当前用户的未读公告数量")
     @GetMapping("/notice/unread")
     public NoticeUnreadCountResp countUnreadNotice() {
-        Long userId = UserContextHolder.getUserId();
-        return new NoticeUnreadCountResp(noticeService.listUnreadIdsByUserId(null, userId).size());
+        List<Long> list = noticeService.listUnreadIdsByUserId(null, UserContextHolder.getUserId());
+        return new NoticeUnreadCountResp(list.size());
     }
 
     @Log(ignore = true)
@@ -147,12 +148,11 @@ public class UserMessageController {
     @GetMapping("/notice/{id}")
     public NoticeDetailResp getNotice(@PathVariable Long id) {
         NoticeDetailResp detail = noticeService.get(id);
-        AdminMessages
-            .check(
-                detail == null || (NoticeScopeEnum.USER.equals(detail.getNoticeScope()) && !detail
-                    .getNoticeUsers()
-                    .contains(UserContextHolder.getUserId().toString())),
-                "system.notice.unavailable");
+        CheckUtils.throwIf(
+            detail == null || (NoticeScopeEnum.USER.equals(detail.getNoticeScope()) && !detail
+                .getNoticeUsers()
+                .contains(UserContextHolder.getUserId().toString())),
+            "公告不存在或无权限访问");
         noticeService.readNotice(id, UserContextHolder.getUserId());
         return detail;
     }

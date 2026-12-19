@@ -16,17 +16,13 @@
 
 package top.continew.admin.auth.adapter;
 
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import top.continew.admin.auth.model.resp.LoginResp;
 import top.continew.admin.auth.service.AuthTokenService;
-import top.continew.admin.auth.service.SessionActivityService;
 import top.continew.admin.common.api.tenant.TenantApi;
 import top.continew.admin.common.enums.DisEnableStatusEnum;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.model.entity.user.UserDO;
 import top.continew.admin.system.model.resp.ClientResp;
 import top.continew.admin.system.service.ClientService;
@@ -48,7 +44,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * @author luoqiz
  * @since 4.2.0
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RefreshAccessTokenIssuerImpl implements RefreshAccessTokenIssuer {
@@ -57,55 +52,28 @@ public class RefreshAccessTokenIssuerImpl implements RefreshAccessTokenIssuer {
     private final ClientService clientService;
     private final TenantApi tenantApi;
     private final UserService userService;
-    private final SessionActivityService sessionActivityService;
 
     @Override
     public IssuedAccessToken issue(RefreshSession session, HttpServletRequest request,
         HttpServletResponse response) {
         ClientResp client = clientService.getByClientId(session.getClientId());
         if (client == null || DisEnableStatusEnum.DISABLE.equals(client.getStatus())) {
-            throw AdminMessages.wrap(RefreshTokenException::unauthorized,
-                AdminMessages.business("auth.session.LOGOUT"));
+            throw RefreshTokenException.unauthorized("登录状态已失效，请重新登录");
         }
-        this.checkIdleTimeout(session, client);
         try {
             tenantApi.checkStatus(session.getTenantId());
         } catch (BusinessException e) {
-            throw AdminMessages.wrap(RefreshTokenException::unauthorized, e);
+            throw RefreshTokenException.unauthorized(e.getMessage());
         }
         AtomicReference<UserDO> userReference = new AtomicReference<>();
         TenantUtils.execute(session.getTenantId(),
             () -> userReference.set(userService.getById(session.getUserId())));
         if (userReference.get() == null || StrUtil.isBlank(userReference.get().getUsername())) {
-            throw AdminMessages.wrap(RefreshTokenException::unauthorized,
-                AdminMessages.business("auth.session.LOGOUT"));
+            throw RefreshTokenException.unauthorized("登录状态已失效，请重新登录");
         }
-        LoginResp resp = authTokenService.issueAccessToken(userReference.get(), client,
+        LoginResp loginResp = authTokenService.issueAccessToken(userReference.get(), client,
             session.getTenantId(), session, request, response);
-        return new IssuedAccessToken(resp.getAccessToken(), resp.getExpiresIn(),
-            resp.getTenantId());
-    }
-
-    /**
-     * 检查会话是否已闲置超时，命中抛 401，由刷新流程撤销整个会话（拦截器只拒绝当次请求）。
-     *
-     * @param session 登录会话
-     * @param client  客户端
-     */
-    private void checkIdleTimeout(RefreshSession session, ClientResp client) {
-        long idleTimeoutSeconds = ObjectUtil.defaultIfNull(client.getRefreshTokenIdleTimeout(), 0L);
-        if (idleTimeoutSeconds <= 0) {
-            return;
-        }
-        Long lastActive = sessionActivityService.getLastActiveTime(session.getSessionId());
-        // 没有活跃记录按创建时间兜底：轮换已改写 lastRefreshAt，用它会让闲置判定永远不成立。
-        long baseTime = lastActive == null ? session.getCreatedAt() : lastActive;
-        long idleMillis = System.currentTimeMillis() - baseTime;
-        if (idleMillis > idleTimeoutSeconds * 1000) {
-            log.info("会话闲置超时，撤销登录：sessionId={}，userId={}，闲置时长={}秒，闲置阈值={}秒",
-                session.getSessionId(), session.getUserId(), idleMillis / 1000, idleTimeoutSeconds);
-            throw AdminMessages.wrap(RefreshTokenException::unauthorized,
-                AdminMessages.business("auth.session.idle"));
-        }
+        return new IssuedAccessToken(loginResp.getAccessToken(), loginResp.getExpiresIn(),
+            loginResp.getTenantId());
     }
 }

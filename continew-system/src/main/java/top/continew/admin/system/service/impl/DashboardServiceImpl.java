@@ -25,7 +25,6 @@ import cn.hutool.json.JSONUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
-import top.continew.admin.common.constant.CacheConstants;
 import top.continew.admin.common.constant.GlobalConstants;
 import top.continew.admin.system.mapper.LogMapper;
 import top.continew.admin.system.model.resp.dashboard.DashboardAccessTrendResp;
@@ -34,20 +33,19 @@ import top.continew.admin.system.model.resp.dashboard.DashboardNoticeResp;
 import top.continew.admin.system.model.resp.dashboard.DashboardOverviewCommonResp;
 import top.continew.admin.system.service.DashboardService;
 import top.continew.admin.system.service.NoticeService;
-import top.continew.starter.cache.multicache.util.CacheUtils;
 import top.continew.starter.core.constant.StringConstants;
 import top.continew.starter.core.util.CollUtils;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -78,105 +76,95 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public DashboardOverviewCommonResp getOverviewPv() {
         DashboardOverviewCommonResp resp = logMapper.selectDashboardOverviewPv();
-        resp
-            .setGrowth(this.calcGrowthFromYesterday(resp.getToday(), resp.getYesterday()));
-        List<String> last12Months = this.getLast12Months();
-        List<DashboardChartCommonResp> chartData = CacheUtils.get(
-            CacheConstants.DASHBOARD_KEY_PREFIX
-                + "PV:",
-            last12Months.get(0),
-            () -> logMapper.selectListDashboardAnalysisPv(last12Months));
-        if (chartData.size() < 12) {
+        resp.setGrowth(this.calcGrowthFromYesterday(resp.getToday(), resp.getYesterday()));
+        List<String> last12MonthList = this.getLast12Months();
+        List<DashboardChartCommonResp> dataList =
+            logMapper.selectListDashboardAnalysisPv(last12MonthList);
+        if (dataList.size() < 12) {
             // 填充缺失的数据
-            this.fillMissingDateData(last12Months, chartData);
+            this.fillMissingDateData(last12MonthList, dataList);
         }
-        resp.setDataList(chartData);
+        resp.setDataList(dataList);
         return resp;
     }
 
     @Override
     public DashboardOverviewCommonResp getOverviewIp() {
         DashboardOverviewCommonResp resp = logMapper.selectDashboardOverviewIp();
-        resp
-            .setGrowth(this.calcGrowthFromYesterday(resp.getToday(), resp.getYesterday()));
-        List<String> last12Months = this.getLast12Months();
-        List<DashboardChartCommonResp> chartData = CacheUtils.get(
-            CacheConstants.DASHBOARD_KEY_PREFIX
-                + "IP:",
-            last12Months.get(0),
-            () -> logMapper.selectListDashboardAnalysisIp(last12Months));
-        if (chartData.size() < 12) {
+        resp.setGrowth(this.calcGrowthFromYesterday(resp.getToday(), resp.getYesterday()));
+        List<String> last12MonthList = this.getLast12Months();
+        List<DashboardChartCommonResp> dataList =
+            logMapper.selectListDashboardAnalysisIp(last12MonthList);
+        if (dataList.size() < 12) {
             // 填充缺失的数据
-            this.fillMissingDateData(last12Months, chartData);
+            this.fillMissingDateData(last12MonthList, dataList);
         }
-        resp.setDataList(chartData);
+        resp.setDataList(dataList);
         return resp;
     }
 
     @Override
     public List<DashboardChartCommonResp> getAnalysisGeo() throws IOException {
-        List<DashboardChartCommonResp> rawChartData = logMapper.selectListDashboardAnalysisGeo();
-        List<DashboardChartCommonResp> chartData = new ArrayList<>(34);
+        List<DashboardChartCommonResp> originList = logMapper.selectListDashboardAnalysisGeo();
+        List<DashboardChartCommonResp> list = new ArrayList<>(34);
         // 获取省份数据
         String chinaJson = IoUtil.readUtf8(new ClassPathResource("china.json").getInputStream());
         JSONArray jsonArr = JSONUtil.parseObj(chinaJson).getJSONArray("children");
-        List<String> provinces = CollUtils.mapToList(jsonArr, item -> {
+        List<String> provinceList = CollUtils.mapToList(jsonArr, item -> {
             JSONObject itemJsonObj = JSONUtil.parseObj(item);
             return "%s:%s".formatted(itemJsonObj.getStr("name"), itemJsonObj.getStr("fullname"));
         });
         // 汇总各省份访问数据
-        for (String province : provinces) {
+        for (String province : provinceList) {
             String[] split = province.split(StringConstants.COLON);
             String name = split[0];
             String fullName = split[1];
-            long sum = rawChartData.stream()
+            long sum = originList.stream()
                 .filter(item -> item.getName().contains(name))
                 .mapToLong(DashboardChartCommonResp::getValue)
                 .sum();
-            chartData.add(new DashboardChartCommonResp(fullName, sum));
+            list.add(new DashboardChartCommonResp(fullName, sum));
         }
-        return chartData;
+        return list;
     }
 
     @Override
     public List<DashboardAccessTrendResp> listAccessTrend(Integer days) {
-        // 按业务时区确定自然日边界；create_time 为无时区类型且按业务时区写入，故直接用
-        // LocalDateTime 比较，避免 Date 经 JDBC 按 JVM 默认时区二次转换导致分桶偏移
+        // 按业务时区确定自然日边界，避免 JVM 默认时区与业务时区不一致时落入错误的日期分桶
         ZoneId zoneId = GlobalConstants.DEFAULT_ZONE_ID;
         LocalDate today = LocalDate.now(zoneId);
         LocalDate startDate = today.minusDays(days);
-        // 查询区间为左闭右开 [startDate, today)，不依赖数据库时间精度
-        LocalDateTime startTime = startDate.atStartOfDay();
-        LocalDateTime endTime = today.atStartOfDay();
-        List<DashboardAccessTrendResp> accessTrends =
+        Date startTime = Date.from(startDate.atStartOfDay(zoneId).toInstant());
+        Date endTime = Date.from(today.atStartOfDay(zoneId).toInstant().minusMillis(1));
+        List<DashboardAccessTrendResp> list =
             logMapper.selectListDashboardAccessTrend(startTime, endTime);
-        if (accessTrends.size() < days) {
-            List<String> expectedDates = Stream
+        if (list.size() < days) {
+            List<String> all = Stream
                 .iterate(startDate, date -> date.isBefore(today), date -> date.plusDays(1))
                 .map(DateTimeFormatter.ISO_LOCAL_DATE::format)
                 .toList();
-            Collection<String> missingDates = CollUtil.disjunction(expectedDates, CollUtils
-                .mapToList(accessTrends, DashboardAccessTrendResp::getDate));
-            accessTrends.addAll(CollUtils.mapToList(missingDates,
-                missingDate -> new DashboardAccessTrendResp(missingDate, 0L, 0L)));
-            accessTrends.sort(Comparator.comparing(DashboardAccessTrendResp::getDate));
+            Collection<String> missings = CollUtil.disjunction(all, CollUtils
+                .mapToList(list, DashboardAccessTrendResp::getDate));
+            list.addAll(CollUtils.mapToList(missings,
+                missing -> new DashboardAccessTrendResp(missing, 0L, 0L)));
+            list.sort(Comparator.comparing(DashboardAccessTrendResp::getDate));
         }
-        return accessTrends;
+        return list;
     }
 
     @Override
     public List<DashboardChartCommonResp> getAnalysisTimeslot() {
-        List<DashboardChartCommonResp> chartData = logMapper.selectListDashboardAnalysisTimeslot();
-        if (chartData.size() < 12) {
+        List<DashboardChartCommonResp> list = logMapper.selectListDashboardAnalysisTimeslot();
+        if (list.size() < 12) {
             // 获取所有时间段
-            List<String> timeSlots = new ArrayList<>(12);
+            List<String> allTimeSlotList = new ArrayList<>(12);
             for (int hour = 0; hour < 24; hour += 2) {
-                timeSlots.add(String.format("%02d:00", hour));
+                allTimeSlotList.add(String.format("%02d:00", hour));
             }
             // 填充缺失的数据
-            this.fillMissingDateData(timeSlots, chartData);
+            this.fillMissingDateData(allTimeSlotList, list);
         }
-        return chartData;
+        return list;
     }
 
     @Override
@@ -186,14 +174,14 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public List<DashboardChartCommonResp> getAnalysisOs() {
-        List<DashboardChartCommonResp> chartData = logMapper.selectListDashboardAnalysisOs(4);
-        return this.buildOtherPieChartData(chartData);
+        List<DashboardChartCommonResp> list = logMapper.selectListDashboardAnalysisOs(4);
+        return this.buildOtherPieChartData(list);
     }
 
     @Override
     public List<DashboardChartCommonResp> getAnalysisBrowser() {
-        List<DashboardChartCommonResp> chartData = logMapper.selectListDashboardAnalysisBrowser(4);
-        return this.buildOtherPieChartData(chartData);
+        List<DashboardChartCommonResp> list = logMapper.selectListDashboardAnalysisBrowser(4);
+        return this.buildOtherPieChartData(list);
     }
 
     /**
@@ -214,33 +202,31 @@ public class DashboardServiceImpl implements DashboardService {
     /**
      * 构建其他饼图数据
      *
-     * @param chartData 饼图数据列表
+     * @param list 饼图数据列表
      * @return 饼图数据列表
      */
     private List<DashboardChartCommonResp> buildOtherPieChartData(
-        List<DashboardChartCommonResp> chartData) {
+        List<DashboardChartCommonResp> list) {
         Long totalCount = logMapper.selectTotalCount();
-        long sumCount = chartData.stream().mapToLong(DashboardChartCommonResp::getValue).sum();
+        long sumCount = list.stream().mapToLong(DashboardChartCommonResp::getValue).sum();
         if (sumCount < totalCount) {
-            chartData.add(new DashboardChartCommonResp("其他", totalCount - sumCount));
+            list.add(new DashboardChartCommonResp("其他", totalCount - sumCount));
         }
-        return chartData;
+        return list;
     }
 
     /**
      * 填充缺失时间段的数据
      *
-     * @param expectedLabels 所有时间段
-     * @param chartData 待填充数据
+     * @param all  所有时间段
+     * @param list 待填充数据
      */
-    private void fillMissingDateData(List<String> expectedLabels,
-        List<DashboardChartCommonResp> chartData) {
-        Collection<String> missingLabels = CollUtil.disjunction(expectedLabels, CollUtils
-            .mapToList(chartData, DashboardChartCommonResp::getName));
-        chartData.addAll(
-            CollUtils.mapToList(missingLabels,
-                missingLabel -> new DashboardChartCommonResp(missingLabel, 0L)));
-        chartData.sort(Comparator.comparing(DashboardChartCommonResp::getName));
+    private void fillMissingDateData(List<String> all, List<DashboardChartCommonResp> list) {
+        Collection<String> missings = CollUtil.disjunction(all, CollUtils
+            .mapToList(list, DashboardChartCommonResp::getName));
+        list.addAll(
+            CollUtils.mapToList(missings, missing -> new DashboardChartCommonResp(missing, 0L)));
+        list.sort(Comparator.comparing(DashboardChartCommonResp::getName));
     }
 
     /**

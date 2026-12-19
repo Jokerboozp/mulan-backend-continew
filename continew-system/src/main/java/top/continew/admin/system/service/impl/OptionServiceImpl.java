@@ -21,12 +21,11 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alicp.jetcache.anno.Cached;
 import com.baomidou.mybatisplus.extension.conditions.update.LambdaUpdateChainWrapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import top.continew.admin.common.constant.CacheConstants;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.enums.OptionCategoryEnum;
 import top.continew.admin.system.enums.PasswordPolicyEnum;
 import top.continew.admin.system.mapper.OptionMapper;
@@ -36,10 +35,11 @@ import top.continew.admin.system.model.req.OptionReq;
 import top.continew.admin.system.model.req.OptionValueResetReq;
 import top.continew.admin.system.model.resp.OptionResp;
 import top.continew.admin.system.service.OptionService;
-import top.continew.starter.cache.multicache.util.CacheUtils;
 import top.continew.starter.cache.redisson.util.RedisUtils;
 import top.continew.starter.core.constant.StringConstants;
 import top.continew.starter.core.util.CollUtils;
+import top.continew.starter.core.util.validation.CheckUtils;
+import top.continew.starter.core.util.validation.ValidationUtils;
 import top.continew.starter.data.util.QueryWrapperHelper;
 
 import java.util.List;
@@ -66,60 +66,55 @@ public class OptionServiceImpl implements OptionService {
     }
 
     @Override
-    @Cacheable(cacheNames = CacheConstants.OPTION_KEY_PREFIX + "MAP:", key = "#category.name()",
-        unless = "#result == null")
+    @Cached(key = "#category", name = CacheConstants.OPTION_KEY_PREFIX + "MAP:")
     public Map<String, String> getByCategory(OptionCategoryEnum category) {
         return baseMapper.selectByCategory(category.name())
             .stream()
             .collect(Collectors.toMap(OptionDO::getCode,
-                option -> StrUtil.emptyIfNull(ObjectUtil.defaultIfNull(option
-                    .getValue(), option.getDefaultValue())),
+                o -> StrUtil.emptyIfNull(ObjectUtil.defaultIfNull(o
+                    .getValue(), o.getDefaultValue())),
                 (existing, replacement) -> existing));
     }
 
     @Override
     public void update(List<OptionReq> options) {
         // 非空校验
-        List<Long> optionIds = CollUtils.mapToList(options, OptionReq::getId);
-        List<OptionDO> existingOptions = baseMapper.selectByIds(optionIds);
-        Map<String, OptionDO> optionByCode = existingOptions.stream()
+        List<Long> idList = CollUtils.mapToList(options, OptionReq::getId);
+        List<OptionDO> optionList = baseMapper.selectByIds(idList);
+        Map<String, OptionDO> optionMap = optionList.stream()
             .collect(Collectors.toMap(OptionDO::getCode, Function.identity(),
                 (existing, replacement) -> existing));
         for (OptionReq req : options) {
-            OptionDO option = optionByCode.get(req.getCode());
-            AdminMessages.reject(option == null, "system.option.notFound", req.getCode());
+            OptionDO option = optionMap.get(req.getCode());
+            ValidationUtils.throwIfNull(option, "参数 [{}] 不存在", req.getCode());
             if (StrUtil.isNotBlank(option.getDefaultValue())) {
-                AdminMessages.reject(StrUtil.isBlank(req.getValue()), "system.option.valueRequired",
-                    option.getName());
+                ValidationUtils.throwIfBlank(req.getValue(), "参数 [{}] 的值不能为空", option.getName());
             }
         }
         // 校验密码策略参数取值范围
-        Map<String, String> passwordPolicyValueByCode = options.stream()
+        Map<String, String> passwordPolicyOptionMap = options.stream()
             .filter(option -> StrUtil.startWith(option.getCode(), PasswordPolicyEnum.CATEGORY
                 .name() + StringConstants.UNDERLINE))
             .collect(Collectors.toMap(OptionReq::getCode, OptionReq::getValue,
                 (existing, replacement) -> existing));
-        for (Map.Entry<String, String> passwordPolicyOptionEntry : passwordPolicyValueByCode
+        for (Map.Entry<String, String> passwordPolicyOptionEntry : passwordPolicyOptionMap
             .entrySet()) {
             String code = passwordPolicyOptionEntry.getKey();
             String value = passwordPolicyOptionEntry.getValue();
-            if (!NumberUtil.isNumber(value)) {
-                throw AdminMessages.badRequestWithDiagnostic("参数 [%s] 的值必须为数字",
-                    "system.option.numberRequired", code);
-            }
+            ValidationUtils.throwIf(!NumberUtil.isNumber(value), "参数 [%s] 的值必须为数字", code);
             PasswordPolicyEnum passwordPolicy = PasswordPolicyEnum.valueOf(code);
-            passwordPolicy.validateRange(Integer.parseInt(value), passwordPolicyValueByCode);
+            passwordPolicy.validateRange(Integer.parseInt(value), passwordPolicyOptionMap);
         }
+        RedisUtils.deleteByPattern(CacheConstants.OPTION_KEY_PREFIX + StringConstants.ASTERISK);
         baseMapper.updateById(BeanUtil.copyToList(options, OptionDO.class));
-        this.clearCache();
     }
 
     @Override
     public void resetValue(OptionValueResetReq req) {
+        RedisUtils.deleteByPattern(CacheConstants.OPTION_KEY_PREFIX + StringConstants.ASTERISK);
         String category = req.getCategory();
-        List<String> codes = req.getCode();
-        AdminMessages.reject(StrUtil.isBlank(category) && CollUtil.isEmpty(codes),
-            "system.option.keysRequired");
+        List<String> codeList = req.getCode();
+        ValidationUtils.throwIf(StrUtil.isBlank(category) && CollUtil.isEmpty(codeList), "键列表不能为空");
         LambdaUpdateChainWrapper<OptionDO> updateWrapper =
             baseMapper.lambdaUpdate().set(OptionDO::getValue, null);
         if (StrUtil.isNotBlank(category)) {
@@ -128,25 +123,6 @@ public class OptionServiceImpl implements OptionService {
             updateWrapper.in(OptionDO::getCode, req.getCode());
         }
         updateWrapper.update();
-        this.clearCache();
-    }
-
-    /**
-     * 清除参数缓存
-     *
-     * <p>
-     * 参数数据分布在三个位置：参数值（OPTION:{code}）由 RedisUtils 直接写入 Redis；
-     * 公共列表（SITE/TENANT，system CommonController 的 @Cacheable）挂在 cacheName
-     * {@code OPTION:} 下；分类参数 Map（{@link #getByCategory}）挂在 cacheName
-     * {@code OPTION:MAP:} 下。多级缓存的 cacheName 按名称精确匹配、不做前缀递归，
-     * 两个 cacheName 必须各自显式 {@code evictAll} 才能同步失效各节点 L1；
-     * Redis 侧的 L2 则由 {@code deleteByPattern} 统一清理。
-     * </p>
-     */
-    private void clearCache() {
-        RedisUtils.deleteByPattern(CacheConstants.OPTION_KEY_PREFIX + StringConstants.ASTERISK);
-        CacheUtils.evictAll(CacheConstants.OPTION_KEY_PREFIX);
-        CacheUtils.evictAll(CacheConstants.OPTION_KEY_PREFIX + "MAP:");
     }
 
     @Override
@@ -164,9 +140,9 @@ public class OptionServiceImpl implements OptionService {
             .eq(OptionDO::getCode, code)
             .select(OptionDO::getValue, OptionDO::getDefaultValue)
             .one();
-        AdminMessages.check(option == null, "system.option.notFound", code);
+        CheckUtils.throwIfNull(option, "参数 [{}] 不存在", code);
         value = StrUtil.nullToDefault(option.getValue(), option.getDefaultValue());
-        AdminMessages.check(StrUtil.isBlank(value), "system.option.invalidData", code);
+        CheckUtils.throwIfBlank(value, "参数 [{}] 数据不正确", code);
         RedisUtils.set(CacheConstants.OPTION_KEY_PREFIX + code, value);
         return mapper.apply(value);
     }

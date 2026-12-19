@@ -20,6 +20,7 @@ import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.URLUtil;
 import cn.hutool.extra.spring.SpringUtil;
@@ -73,86 +74,85 @@ public class DatabaseLogDao implements LogDao {
     @Async
     @Override
     public void add(LogRecord logRecord) {
-        LogDO logEntity = new LogDO();
+        LogDO logDO = new LogDO();
         // 设置请求信息
         LogRequest logRequest = logRecord.getRequest();
-        this.setRequest(logEntity, logRequest);
+        this.setRequest(logDO, logRequest);
         // 设置响应信息
         LogResponse logResponse = logRecord.getResponse();
-        this.setResponse(logEntity, logResponse);
+        this.setResponse(logDO, logResponse);
         // 设置基本信息
-        logEntity.setDescription(logRecord.getDescription());
-        logEntity.setModule(StrUtils.blankToDefault(logRecord.getModule(), null, m -> m
+        logDO.setDescription(logRecord.getDescription());
+        logDO.setModule(StrUtils.blankToDefault(logRecord.getModule(), null, m -> m
             .replace("API", StringConstants.EMPTY)
             .trim()));
-        logEntity.setTimeTaken(logRecord.getTimeTaken().toMillis());
-        logEntity.setCreateTime(
+        logDO.setTimeTaken(logRecord.getTimeTaken().toMillis());
+        logDO.setCreateTime(
             LocalDateTime.ofInstant(logRecord.getTimestamp(), GlobalConstants.DEFAULT_ZONE_ID));
         // 设置操作人
-        this.setCreateUser(logEntity, logRequest, logResponse);
+        this.setCreateUser(logDO, logRequest, logResponse);
         // 保存记录
         if (TenantContextHolder.isTenantEnabled()) {
             // 异步无法获取租户 ID
             String tenantId = this.getRequestHeaders(logRequest)
                 .get(SpringUtil.getBean(TenantProperties.class).getTenantIdHeader());
             if (StrUtil.isNotBlank(tenantId)) {
-                TenantUtils.execute(Long.parseLong(tenantId), () -> logMapper.insert(logEntity));
+                TenantUtils.execute(Long.parseLong(tenantId), () -> logMapper.insert(logDO));
                 return;
             }
         }
-        logMapper.insert(logEntity);
+        logMapper.insert(logDO);
     }
 
     /**
      * 设置请求信息
      *
-     * @param logEntity      日志信息
+     * @param logDO      日志信息
      * @param logRequest 请求信息
      */
-    private void setRequest(LogDO logEntity, LogRequest logRequest) {
-        logEntity.setRequestMethod(logRequest.getMethod());
-        logEntity.setRequestUrl(logRequest.getUrl().toString());
-        logEntity.setRequestHeaders(JSONUtil.toJsonStr(this.getRequestHeaders(logRequest)));
-        String requestUri = URLUtil.getPath(logEntity.getRequestUrl());
+    private void setRequest(LogDO logDO, LogRequest logRequest) {
+        logDO.setRequestMethod(logRequest.getMethod());
+        logDO.setRequestUrl(logRequest.getUrl().toString());
+        logDO.setRequestHeaders(JSONUtil.toJsonStr(this.getRequestHeaders(logRequest)));
+        String requestUri = URLUtil.getPath(logDO.getRequestUrl());
         // 登录请求体仅在当前日志处理链路中用于解析操作人，禁止持久化加密密码报文。
-        logEntity.setRequestBody(
+        logDO.setRequestBody(
             AuthConstants.LOGIN_URI.equals(requestUri) ? null : logRequest.getBody());
-        logEntity.setIp(logRequest.getIp());
-        logEntity.setAddress(logRequest.getAddress());
-        logEntity.setBrowser(logRequest.getBrowser());
-        logEntity.setOs(StrUtil.subBefore(logRequest.getOs(), " or", false));
+        logDO.setIp(logRequest.getIp());
+        logDO.setAddress(logRequest.getAddress());
+        logDO.setBrowser(logRequest.getBrowser());
+        logDO.setOs(StrUtil.subBefore(logRequest.getOs(), " or", false));
     }
 
     /**
      * 设置响应信息
      *
-     * @param logEntity       日志信息
+     * @param logDO       日志信息
      * @param logResponse 响应信息
      */
-    private void setResponse(LogDO logEntity, LogResponse logResponse) {
+    private void setResponse(LogDO logDO, LogResponse logResponse) {
         if (logResponse == null) {
-            logEntity.setStatusCode(HttpStatus.HTTP_INTERNAL_ERROR);
-            logEntity.setStatus(LogStatusEnum.FAILURE);
+            logDO.setStatusCode(HttpStatus.HTTP_INTERNAL_ERROR);
+            logDO.setStatus(LogStatusEnum.FAILURE);
             return;
         }
         Map<String, String> responseHeaders = logResponse.getHeaders();
-        responseHeaders =
-            responseHeaders == null ? Collections.emptyMap() : responseHeaders;
-        logEntity.setResponseHeaders(JSONUtil.toJsonStr(responseHeaders));
-        logEntity.setTraceId(responseHeaders.get(traceProperties.getTraceIdName()));
+        responseHeaders = responseHeaders == null ? Collections.emptyMap() : responseHeaders;
+        logDO.setResponseHeaders(JSONUtil.toJsonStr(responseHeaders));
+        logDO.setTraceId(responseHeaders.get(traceProperties.getTraceIdName()));
         String responseBody = logResponse.getBody();
-        logEntity.setResponseBody(responseBody);
+        logDO.setResponseBody(responseBody);
         // 状态
         Integer statusCode = logResponse.getStatus();
         statusCode = statusCode == null ? HttpStatus.HTTP_INTERNAL_ERROR : statusCode;
-        logEntity.setStatusCode(statusCode);
-        logEntity.setStatus(statusCode >= HttpStatus.HTTP_BAD_REQUEST ? LogStatusEnum.FAILURE
+        logDO.setStatusCode(statusCode);
+        logDO.setStatus(statusCode >= HttpStatus.HTTP_BAD_REQUEST ? LogStatusEnum.FAILURE
             : LogStatusEnum.SUCCESS);
         if (StrUtil.isNotBlank(responseBody)) {
             R result = JSONUtil.toBean(responseBody, R.class);
             if (!result.isSuccess()) {
-                logEntity.setStatus(LogStatusEnum.FAILURE);
-                logEntity.setErrorMsg(result.getMsg());
+                logDO.setStatus(LogStatusEnum.FAILURE);
+                logDO.setErrorMsg(result.getMsg());
             }
         }
     }
@@ -160,117 +160,72 @@ public class DatabaseLogDao implements LogDao {
     /**
      * 设置操作人
      *
-     * @param logEntity       日志信息
+     * @param logDO       日志信息
      * @param logRequest  请求信息
      * @param logResponse 响应信息
      */
-    private void setCreateUser(LogDO logEntity, LogRequest logRequest, LogResponse logResponse) {
-        String requestUri = URLUtil.getPath(logEntity.getRequestUrl());
-        String responseBody = logResponse == null ? null : logResponse.getBody();
+    private void setCreateUser(LogDO logDO, LogRequest logRequest, LogResponse logResponse) {
+        String requestUri = URLUtil.getPath(logDO.getRequestUrl());
         // 解析退出接口信息
-        if (this.trySetCreateUserByLogout(logEntity, requestUri, responseBody)) {
+        String responseBody = logResponse == null ? null : logResponse.getBody();
+        if (AuthConstants.LOGOUT_URI.equals(requestUri) && StrUtil.isNotBlank(responseBody)) {
+            R result = JSONUtil.toBean(responseBody, R.class);
+            Long userId = Convert.toLong(result.getData(), null);
+            if (userId != null && userId > 0) {
+                logDO.setCreateUser(userId);
+            }
             return;
         }
         // 解析登录接口信息
-        if (this.trySetCreateUserByLogin(logEntity, logRequest, requestUri)) {
-            return;
+        if (AuthConstants.LOGIN_URI.equals(requestUri)
+            && LogStatusEnum.SUCCESS.equals(logDO.getStatus())) {
+            String requestBody = logRequest.getBody();
+            LoginReq loginReq = ExceptionUtils.exToNull(() -> JSONUtil.toBean(requestBody,
+                LoginReq.class));
+            AuthTypeEnum authType = loginReq == null ? null : loginReq.getAuthType();
+            // 登录接口已配置脱敏，不同日志实现或旧管理端可能没有保留 authType。操作日志
+            // 不能因附加信息不完整而覆盖真实登录结果。
+            if (authType == null) {
+                logDO.setDescription("登录");
+                return;
+            }
+            logDO.setDescription(authType.getDescription() + "登录");
+            // 解析账号登录用户为操作人
+            if (AuthTypeEnum.ACCOUNT.equals(authType)) {
+                AccountLoginReq authReq = JSONUtil.toBean(requestBody, AccountLoginReq.class);
+                logDO.setCreateUser(
+                    ExceptionUtils.exToNull(() -> userService.getByUsername(authReq.getUsername())
+                        .getId()));
+                return;
+            } else if (AuthTypeEnum.EMAIL.equals(authType)) {
+                EmailLoginReq authReq = JSONUtil.toBean(requestBody, EmailLoginReq.class);
+                logDO.setCreateUser(ExceptionUtils
+                    .exToNull(() -> userService.getByEmail(authReq.getEmail()).getId()));
+                return;
+            } else if (AuthTypeEnum.PHONE.equals(authType)) {
+                PhoneLoginReq authReq = JSONUtil.toBean(requestBody, PhoneLoginReq.class);
+                logDO.setCreateUser(ExceptionUtils
+                    .exToNull(() -> userService.getByPhone(authReq.getPhone()).getId()));
+                return;
+            }
         }
         // 解析 Token 信息
-        this.setCreateUserByToken(logEntity, logRequest);
-    }
-
-    /**
-     * 解析退出接口响应中的操作人
-     *
-     * @param logEntity        日志信息
-     * @param requestUri   请求路径
-     * @param responseBody 响应信息
-     * @return 是否处理完毕（false 时继续尝试其他方式）
-     */
-    private boolean trySetCreateUserByLogout(LogDO logEntity, String requestUri,
-        String responseBody) {
-        if (!AuthConstants.LOGOUT_URI.equals(requestUri) || StrUtil.isBlank(responseBody)) {
-            return false;
-        }
-        R result = JSONUtil.toBean(responseBody, R.class);
-        Long userId = Convert.toLong(result.getData(), null);
-        if (userId != null && userId > 0) {
-            logEntity.setCreateUser(userId);
-        }
-        return true;
-    }
-
-    /**
-     * 解析登录接口请求中的操作人
-     *
-     * @param logEntity      日志信息
-     * @param logRequest 请求信息
-     * @param requestUri 请求路径
-     * @return 是否处理完毕（false 时继续尝试其他方式）
-     */
-    private boolean trySetCreateUserByLogin(LogDO logEntity, LogRequest logRequest,
-        String requestUri) {
-        if (!AuthConstants.LOGIN_URI.equals(requestUri)
-            || !LogStatusEnum.SUCCESS.equals(logEntity.getStatus())) {
-            return false;
-        }
-        String requestBody = logRequest.getBody();
-        LoginReq req = ExceptionUtils.exToNull(() -> JSONUtil.toBean(requestBody,
-            LoginReq.class));
-        AuthTypeEnum authType = req == null ? null : req.getAuthType();
-        // 登录接口已配置脱敏，不同日志实现或旧管理端可能没有保留 authType。操作日志
-        // 不能因附加信息不完整而覆盖真实登录结果。
-        if (authType == null) {
-            logEntity.setDescription("登录");
-            return true;
-        }
-        logEntity.setDescription(authType.getDescription() + "登录");
-        // 解析登录用户为操作人
-        if (AuthTypeEnum.ACCOUNT.equals(authType)) {
-            logEntity.setCreateUser(ExceptionUtils.exToNull(() -> userService.getByUsername(JSONUtil
-                .toBean(requestBody, AccountLoginReq.class)
-                .getUsername()).getId()));
-            return true;
-        }
-        if (AuthTypeEnum.EMAIL.equals(authType)) {
-            logEntity.setCreateUser(ExceptionUtils.exToNull(() -> userService.getByEmail(JSONUtil
-                .toBean(requestBody, EmailLoginReq.class)
-                .getEmail()).getId()));
-            return true;
-        }
-        if (AuthTypeEnum.PHONE.equals(authType)) {
-            logEntity.setCreateUser(ExceptionUtils.exToNull(() -> userService.getByPhone(JSONUtil
-                .toBean(requestBody, PhoneLoginReq.class)
-                .getPhone()).getId()));
-            return true;
-        }
-        // 第三方登录请求体不含用户标识，操作人继续交由 Token 解析
-        return false;
-    }
-
-    /**
-     * 解析请求头 Token 中的操作人
-     *
-     * @param logEntity      日志信息
-     * @param logRequest 请求信息
-     */
-    private void setCreateUserByToken(LogDO logEntity, LogRequest logRequest) {
         Map<String, String> requestHeaders = this.getRequestHeaders(logRequest);
         String headerName = HttpHeaders.AUTHORIZATION;
-        boolean isContainsAuthHeader = CollUtil.containsAny(requestHeaders.keySet(), Set
-            .of(headerName, headerName.toLowerCase()));
-        if (!isContainsAuthHeader) {
-            return;
+        boolean isContainsAuthHeader =
+            CollUtil.containsAny(requestHeaders.keySet(), Set.of(headerName, headerName
+                .toLowerCase()));
+        if (MapUtil.isNotEmpty(requestHeaders) && isContainsAuthHeader) {
+            String authorization =
+                requestHeaders.getOrDefault(headerName, requestHeaders.get(headerName
+                    .toLowerCase()));
+            if (StrUtil.isBlank(authorization)) {
+                return;
+            }
+            String token = authorization.replace(SaManager.getConfig()
+                .getTokenPrefix() + StringConstants.SPACE, StringConstants.EMPTY);
+            logDO.setCreateUser(Convert.toLong(StpUtil.getLoginIdByToken(token)));
         }
-        String authorization =
-            requestHeaders.getOrDefault(headerName, requestHeaders
-                .get(headerName.toLowerCase()));
-        if (StrUtil.isBlank(authorization)) {
-            return;
-        }
-        String token = authorization.replace(SaManager.getConfig()
-            .getTokenPrefix() + StringConstants.SPACE, StringConstants.EMPTY);
-        logEntity.setCreateUser(Convert.toLong(StpUtil.getLoginIdByToken(token)));
     }
 
     private Map<String, String> getRequestHeaders(LogRequest logRequest) {

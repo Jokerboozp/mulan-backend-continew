@@ -28,7 +28,6 @@ import me.zhyd.oauth.model.AuthCallback;
 import me.zhyd.oauth.model.AuthResponse;
 import me.zhyd.oauth.model.AuthUser;
 import me.zhyd.oauth.request.AuthRequest;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import top.continew.admin.auth.AbstractLoginHandler;
@@ -40,7 +39,6 @@ import top.continew.admin.common.constant.RegexConstants;
 import top.continew.admin.common.enums.DisEnableStatusEnum;
 import top.continew.admin.common.enums.GenderEnum;
 import top.continew.admin.common.enums.RoleCodeEnum;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.enums.MessageTemplateEnum;
 import top.continew.admin.system.enums.MessageTypeEnum;
 import top.continew.admin.system.model.entity.DeptDO;
@@ -70,10 +68,6 @@ import java.util.Collections;
  */
 @Component
 @RequiredArgsConstructor
-// 第三方登录为可选能力：条件与 Starter 的 JustAuthAutoConfiguration 保持一致，
-// 未启用时 AuthRequestFactory 不会注册，本处理器需同步跳过，否则容器启动时注入失败
-@ConditionalOnProperty(prefix = "continew-starter.justauth", name = "enabled", havingValue = "true",
-    matchIfMissing = true)
 public class SocialLoginHandler extends AbstractLoginHandler<SocialLoginReq> {
 
     private final AuthRequestFactory authRequestFactory;
@@ -85,8 +79,7 @@ public class SocialLoginHandler extends AbstractLoginHandler<SocialLoginReq> {
 
     @Override
     @Transactional
-    public LoginResp login(SocialLoginReq req, ClientResp client,
-        HttpServletRequest request,
+    public LoginResp login(SocialLoginReq req, ClientResp client, HttpServletRequest request,
         HttpServletResponse response) {
         // 获取第三方登录信息
         AuthRequest authRequest = authRequestFactory.getAuthRequest(req.getSource());
@@ -118,14 +111,13 @@ public class SocialLoginHandler extends AbstractLoginHandler<SocialLoginReq> {
             if (authUser.getGender() != null) {
                 user.setGender(GenderEnum.valueOf(authUser.getGender().name()));
             }
-            // 第三方头像为 http(s) 外域完整链接，原样保存，出口直接透传（见 FileService#resolveUrl）
             user.setAvatar(authUser.getAvatar());
             // 默认设置为系统内置数据的根部门 如果需要设置其他部门自行替换查询条件
-            DeptDO dept =
+            DeptDO deptDO =
                 deptService.getOne(new LambdaQueryWrapper<DeptDO>().eq(DeptDO::getIsSystem, true)
                     .eq(DeptDO::getParentId, 0));
-            AdminMessages.reject(dept == null, "auth.social.deptMissing");
-            user.setDeptId(dept.getId());
+            ValidationUtils.throwIf(deptDO == null, "未查询到系统内置部门");
+            user.setDeptId(deptDO.getId());
             user.setStatus(DisEnableStatusEnum.ENABLE);
             userService.save(user);
             Long userId = user.getId();

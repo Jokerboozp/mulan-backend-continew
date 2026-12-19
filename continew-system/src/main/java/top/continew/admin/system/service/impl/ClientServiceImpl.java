@@ -19,7 +19,6 @@ package top.continew.admin.system.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.codec.Base64;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.crypto.SecureUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,7 +27,6 @@ import top.continew.admin.auth.adapter.ClientPolicyLockTargetResolver;
 import top.continew.admin.auth.model.query.OnlineUserQuery;
 import top.continew.admin.auth.service.OnlineUserService;
 import top.continew.admin.common.base.service.BaseServiceImpl;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.mapper.ClientMapper;
 import top.continew.admin.system.model.entity.ClientDO;
 import top.continew.admin.system.model.query.ClientQuery;
@@ -38,6 +36,7 @@ import top.continew.admin.system.service.ClientService;
 import top.continew.starter.auth.refresh.token.api.AuthPolicyWriteLocked;
 import top.continew.starter.auth.refresh.token.service.SessionInvalidationService;
 import top.continew.starter.core.constant.StringConstants;
+import top.continew.starter.core.util.validation.CheckUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,26 +62,6 @@ public class ClientServiceImpl
         req.setClientId(SecureUtil.md5(Base64.encode(IdUtil.fastSimpleUUID())
             .replace(StringConstants.SLASH, StringConstants.EMPTY)
             .replace(StringConstants.PLUS, StringConstants.EMPTY)));
-        this.checkIdleTimeout(req);
-    }
-
-    @Override
-    protected void beforeUpdate(ClientReq req, Long id) {
-        this.checkIdleTimeout(req);
-    }
-
-    /**
-     * 校验闲置失效阈值
-     *
-     * <p>1~59 秒虽然语法上合法，但保存配置会立刻撤销该客户端的全部会话，用户重新登录后不到一分钟
-     * 又会再次闲置失效，等同于把客户端锁死。这类值基本是「想填小时却填了秒」的手误，直接挡在入口。</p>
-     *
-     * @param req 客户端请求参数
-     */
-    private void checkIdleTimeout(ClientReq req) {
-        Long idleTimeout = req.getRefreshTokenIdleTimeout();
-        AdminMessages.check(idleTimeout != null && idleTimeout > 0 && idleTimeout < 60,
-            "auth.client.idleRange");
     }
 
     @Override
@@ -107,8 +86,8 @@ public class ClientServiceImpl
         for (Long id : ids) {
             ClientDO client = this.getById(id);
             query.setClientId(client.getClientId());
-            AdminMessages.check(ObjectUtil.isNotEmpty(onlineUserService.list(query)),
-                "auth.client.inUse", client.getClientId());
+            CheckUtils.throwIfNotEmpty(onlineUserService.list(query), "客户端 [{}] 还存在在线用户，不允许删除",
+                client.getClientId());
             clientIds.add(client.getClientId());
         }
         // 所有客户端都通过在线校验后，再统一撤销长期会话，避免部分撤销后删除失败。

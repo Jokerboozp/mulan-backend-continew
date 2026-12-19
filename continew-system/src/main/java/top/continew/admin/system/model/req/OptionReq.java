@@ -42,15 +42,15 @@ public class OptionReq implements Serializable {
      * ID
      */
     @Schema(description = "ID", example = "1")
-    @NotNull(message = "{validation.id.required}")
+    @NotNull(message = "ID不能为空")
     private Long id;
 
     /**
      * 键
      */
     @Schema(description = "键", example = "site_title")
-    @NotBlank(message = "{validation.option.key.required}")
-    @Length(max = 100, message = "{validation.option.key.maxLength}")
+    @NotBlank(message = "键不能为空")
+    @Length(max = 100, message = "键长度不能超过 {max} 个字符")
     private String code;
 
     /**

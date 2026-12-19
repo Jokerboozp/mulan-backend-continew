@@ -39,9 +39,4 @@ public class PackageMenuApiImpl implements PackageMenuApi {
     public List<Long> listMenuIdsByPackageId(Long packageId) {
         return baseService.listMenuIdsByPackageId(packageId);
     }
-
-    @Override
-    public void deleteByMenuIds(List<Long> menuIds) {
-        baseService.deleteByMenuIds(menuIds);
-    }
 }

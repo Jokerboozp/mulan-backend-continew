@@ -32,8 +32,6 @@ import top.continew.admin.auth.model.resp.RouteResp;
 import top.continew.admin.auth.service.AuthService;
 import top.continew.admin.common.context.RoleContext;
 import top.continew.admin.common.enums.DisEnableStatusEnum;
-import top.continew.admin.common.i18n.AdminMessages;
-import top.continew.admin.common.i18n.SupportedLocales;
 import top.continew.admin.system.constant.SystemConstants;
 import top.continew.admin.system.enums.MenuTypeEnum;
 import top.continew.admin.system.model.resp.ClientResp;
@@ -41,6 +39,8 @@ import top.continew.admin.system.model.resp.MenuResp;
 import top.continew.admin.system.service.ClientService;
 import top.continew.admin.system.service.MenuService;
 import top.continew.admin.system.service.RoleService;
+import top.continew.starter.core.exception.BadRequestException;
+import top.continew.starter.core.util.validation.ValidationUtils;
 import top.continew.starter.extension.crud.annotation.TreeField;
 import top.continew.starter.extension.crud.autoconfigure.CrudProperties;
 
@@ -49,7 +49,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -69,82 +68,70 @@ public class AuthServiceImpl implements AuthService {
     private final CrudProperties crudProperties;
 
     @Override
-    public LoginResp login(LoginReq req, HttpServletRequest request,
-        HttpServletResponse response) {
+    public LoginResp login(LoginReq req, HttpServletRequest request, HttpServletResponse response) {
         AuthTypeEnum authType = req.getAuthType();
         // 校验客户端
         ClientResp client = clientService.getByClientId(req.getClientId());
         if (client == null) {
-            throw AdminMessages.badRequest("auth.client.notFound");
+            throw new BadRequestException("客户端不存在");
         }
-        AdminMessages.reject(DisEnableStatusEnum.DISABLE.equals(client.getStatus()),
-            "auth.client.disabled");
-        if (!client.getAuthType().contains(authType.getValue())) {
-            throw AdminMessages.badRequest("auth.client.typeNotAuthorized",
-                AdminMessages.enumLabel("auth_type_enum", authType, authType.getDescription()));
-        }
+        ValidationUtils.throwIf(DisEnableStatusEnum.DISABLE.equals(client.getStatus()), "客户端已禁用");
+        ValidationUtils.throwIf(!client.getAuthType().contains(authType.getValue()),
+            "该客户端暂未授权 [{}] 认证", authType
+                .getDescription());
         // 获取处理器
         LoginHandler<LoginReq> loginHandler = loginHandlerFactory.getHandler(authType);
         if (loginHandler == null) {
-            throw AdminMessages.badRequest("auth.client.unsupportedType",
-                AdminMessages.enumLabel("auth_type_enum", authType, authType.getDescription()));
+            throw new BadRequestException("不支持的认证类型 [" + authType.getDescription() + "]");
         }
         // 登录前置处理
         loginHandler.preLogin(req, client, request);
         // 登录
-        LoginResp resp = loginHandler.login(req, client, request, response);
+        LoginResp loginResp = loginHandler.login(req, client, request, response);
         // 登录后置处理
         loginHandler.postLogin(req, client, request);
-        return resp;
+        return loginResp;
     }
 
     @Override
     public List<RouteResp> buildRouteTree(Long userId) {
-        return buildRouteTree(userId, Locale.SIMPLIFIED_CHINESE);
-    }
-
-    @Override
-    public List<RouteResp> buildRouteTree(Long userId, Locale locale) {
-        Set<RoleContext> roles = roleService.listByUserId(userId);
-        if (CollUtil.isEmpty(roles)) {
+        Set<RoleContext> roleSet = roleService.listByUserId(userId);
+        if (CollUtil.isEmpty(roleSet)) {
             return new ArrayList<>(0);
         }
         // 查询菜单列表
-        Set<MenuResp> menus = new LinkedHashSet<>();
-        if (roles.stream()
-            .anyMatch(role -> SystemConstants.SUPER_ADMIN_ROLE_ID.equals(role.getId()))) {
-            menus.addAll(menuService.listByRoleId(SystemConstants.SUPER_ADMIN_ROLE_ID));
+        Set<MenuResp> menuSet = new LinkedHashSet<>();
+        if (roleSet.stream().anyMatch(r -> SystemConstants.SUPER_ADMIN_ROLE_ID.equals(r.getId()))) {
+            menuSet.addAll(menuService.listByRoleId(SystemConstants.SUPER_ADMIN_ROLE_ID));
         } else {
-            roles.forEach(role -> menus.addAll(menuService.listByRoleId(role.getId())));
+            roleSet.forEach(r -> menuSet.addAll(menuService.listByRoleId(r.getId())));
         }
-        List<MenuResp> routeMenus =
-            menus.stream().filter(menu -> !MenuTypeEnum.BUTTON.equals(menu.getType()))
-                .toList();
-        if (CollUtil.isEmpty(routeMenus)) {
+        List<MenuResp> menuList =
+            menuSet.stream().filter(m -> !MenuTypeEnum.BUTTON.equals(m.getType())).toList();
+        if (CollUtil.isEmpty(menuList)) {
             return new ArrayList<>(0);
         }
         // 构建路由树
         TreeField treeField = MenuResp.class.getDeclaredAnnotation(TreeField.class);
         TreeNodeConfig treeNodeConfig =
             crudProperties.getTreeDictModel().genTreeNodeConfig(treeField);
-        List<Tree<Long>> routeTrees =
-            TreeUtil.build(routeMenus, treeField.rootId(), treeNodeConfig, (menu, tree) -> {
-                tree.setId(menu.getId());
-                tree.setParentId(menu.getParentId());
-                tree.setName(
-                    SupportedLocales.displayLabel(menu.getTitle(), menu.getTitleEn(), locale));
-                tree.setWeight(menu.getSort());
-                tree.putExtra("type", menu.getType().getValue());
-                tree.putExtra("path", menu.getPath());
-                tree.putExtra("name", menu.getName());
-                tree.putExtra("component", menu.getComponent());
-                tree.putExtra("redirect", menu.getRedirect());
-                tree.putExtra("icon", menu.getIcon());
-                tree.putExtra("isExternal", menu.getIsExternal());
-                tree.putExtra("isCache", menu.getIsCache());
-                tree.putExtra("isHidden", menu.getIsHidden());
-                tree.putExtra("permission", menu.getPermission());
+        List<Tree<Long>> treeList =
+            TreeUtil.build(menuList, treeField.rootId(), treeNodeConfig, (m, tree) -> {
+                tree.setId(m.getId());
+                tree.setParentId(m.getParentId());
+                tree.setName(m.getTitle());
+                tree.setWeight(m.getSort());
+                tree.putExtra("type", m.getType().getValue());
+                tree.putExtra("path", m.getPath());
+                tree.putExtra("name", m.getName());
+                tree.putExtra("component", m.getComponent());
+                tree.putExtra("redirect", m.getRedirect());
+                tree.putExtra("icon", m.getIcon());
+                tree.putExtra("isExternal", m.getIsExternal());
+                tree.putExtra("isCache", m.getIsCache());
+                tree.putExtra("isHidden", m.getIsHidden());
+                tree.putExtra("permission", m.getPermission());
             });
-        return BeanUtil.copyToList(routeTrees, RouteResp.class);
+        return BeanUtil.copyToList(treeList, RouteResp.class);
     }
 }

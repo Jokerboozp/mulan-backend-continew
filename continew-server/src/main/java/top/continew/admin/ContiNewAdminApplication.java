@@ -21,6 +21,7 @@ import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.net.NetUtil;
 import cn.hutool.core.util.URLUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import com.alicp.jetcache.anno.config.EnableMethodCache;
 import io.swagger.v3.oas.annotations.Hidden;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +31,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootVersion;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.web.server.autoconfigure.ServerProperties;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -59,6 +60,7 @@ import top.nextdoc4j.core.configuration.NextDoc4jProperties;
 @EnableGlobalResponse
 @EnableFeignClients
 @MapperScan(basePackages = {"top.continew.admin.**.mapper"})
+@EnableMethodCache(basePackages = {"top.continew.admin"})
 public class ContiNewAdminApplication implements ApplicationRunner {
 
     private final ApplicationProperties applicationProperties;
@@ -96,11 +98,10 @@ public class ContiNewAdminApplication implements ApplicationRunner {
         if (!docProperties.isProduction()) {
             log.info("接口文档: {}/doc.html", baseUrl);
         }
-        log.info("正式开发: https://continew.top/docs/admin/5.x/guide/first-feature");
-        log.info("常见问题: https://continew.top/docs/admin/5.x/reference/faq");
         log.info("问题反馈: https://github.com/continew-org/continew-admin/issues");
+        log.info("常见问题: https://continew.top/docs/admin/reference/faq");
+        log.info("更新日志: https://continew.top/docs/admin/reference/changelog");
         log.info("ContiNew Admin: 持续迭代优化的，高质量多租户中后台管理系统框架");
-        log.info("AI 编程纪元，从 ContiNew & AI Native Coding 开始优雅编码");
         log.info("--------------------------------------------------------");
     }
 }

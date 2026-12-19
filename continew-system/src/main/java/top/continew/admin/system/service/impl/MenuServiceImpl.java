@@ -19,22 +19,17 @@ package top.continew.admin.system.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.tree.Tree;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alicp.jetcache.anno.Cached;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import top.continew.admin.common.api.tenant.PackageMenuApi;
-import top.continew.admin.common.api.tenant.TenantApi;
 import top.continew.admin.common.base.service.BaseServiceImpl;
 import top.continew.admin.common.config.TenantExtensionProperties;
 import top.continew.admin.common.constant.CacheConstants;
 import top.continew.admin.common.enums.DisEnableStatusEnum;
 import top.continew.admin.common.enums.RoleCodeEnum;
-import top.continew.admin.common.i18n.AdminMessages;
-import top.continew.admin.common.util.TransactionUtils;
 import top.continew.admin.system.constant.SystemConstants;
 import top.continew.admin.system.enums.MenuTypeEnum;
 import top.continew.admin.system.mapper.MenuMapper;
@@ -43,20 +38,17 @@ import top.continew.admin.system.model.query.MenuQuery;
 import top.continew.admin.system.model.req.MenuReq;
 import top.continew.admin.system.model.resp.MenuResp;
 import top.continew.admin.system.service.MenuService;
-import top.continew.admin.system.service.RoleMenuService;
 import top.continew.admin.system.service.RoleService;
-import top.continew.starter.cache.multicache.util.CacheUtils;
+import top.continew.starter.cache.redisson.util.RedisUtils;
+import top.continew.starter.core.constant.StringConstants;
 import top.continew.starter.core.util.CollUtils;
+import top.continew.starter.core.util.validation.CheckUtils;
 import top.continew.starter.extension.crud.model.query.SortQuery;
 import top.continew.starter.extension.tenant.context.TenantContextHolder;
-import top.continew.starter.extension.tenant.util.TenantUtils;
 
 import jakarta.annotation.Resource;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -75,15 +67,6 @@ public class MenuServiceImpl
     @Lazy
     @Resource
     private RoleService roleService;
-    @Lazy
-    @Resource
-    private RoleMenuService roleMenuService;
-    @Lazy
-    @Resource
-    private PackageMenuApi packageMenuApi;
-    @Lazy
-    @Resource
-    private TenantApi tenantApi;
 
     @Override
     public List<Tree<Long>> tree(MenuQuery query, SortQuery sortQuery, boolean isSimple) {
@@ -95,10 +78,7 @@ public class MenuServiceImpl
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Long create(MenuReq req) {
-        SharedTranslationGuard.check(req.getTitleEn(), "system:menu:create",
-            tenantExtensionProperties);
         this.checkTitleRepeat(req.getTitle(), req.getParentId(), null);
         // 目录和菜单的组件名称不能重复
         if (!MenuTypeEnum.BUTTON.equals(req.getType())) {
@@ -108,60 +88,30 @@ public class MenuServiceImpl
         if (MenuTypeEnum.DIR.equals(req.getType())) {
             req.setComponent(StrUtil.blankToDefault(req.getComponent(), "Layout"));
         }
-        Long id = super.create(req);
-        evictRoleMenusAfterCommit();
-        return id;
+        RedisUtils.deleteByPattern(CacheConstants.ROLE_MENU_KEY_PREFIX + StringConstants.ASTERISK);
+        return super.create(req);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void update(MenuReq req, Long id) {
-        SharedTranslationGuard.check(req.getTitleEn(), "system:menu:update",
-            tenantExtensionProperties);
         this.checkTitleRepeat(req.getTitle(), req.getParentId(), id);
         // 目录和菜单的组件名称不能重复
         if (!MenuTypeEnum.BUTTON.equals(req.getType())) {
             this.checkNameRepeat(req.getName(), id);
         }
         MenuDO oldMenu = super.getById(id);
-        AdminMessages.check(ObjectUtil.notEqual(req.getType(), oldMenu.getType()),
-            "system.menu.typeImmutable");
+        CheckUtils.throwIfNotEqual(req.getType(), oldMenu.getType(), "不允许修改菜单类型");
         super.update(req, id);
-        String titleEn = req.getTitleEn();
-        if (titleEn != null) {
-            baseMapper.lambdaUpdate().eq(MenuDO::getId, id)
-                .set(MenuDO::getTitleEn, titleEn.isEmpty() ? null : titleEn).update();
-        }
-        evictRoleMenusAfterCommit();
+        RedisUtils.deleteByPattern(CacheConstants.ROLE_MENU_KEY_PREFIX + StringConstants.ASTERISK);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(List<Long> ids) {
-        // 级联删除菜单（包含子菜单），并同步清理角色、套餐与这些菜单的授权关联；
-        // 关联表无外键级联约束，不清理会残留指向已删除菜单的孤儿行
-        List<Long> menuIdsToDelete = this.listCascadingDeleteMenuIds(ids);
-        // sys_role_menu 按租户隔离，各租户内的受影响角色须在删除前收集，删除后无法反查
-        List<Long> cleanupTenantIds = this.listCleanupTenantIds();
-        Map<Long, Set<Long>> affectedRoleIdsByTenant = new HashMap<>();
-        for (Long cleanupTenantId : cleanupTenantIds) {
-            TenantUtils.execute(cleanupTenantId, () -> {
-                affectedRoleIdsByTenant.put(cleanupTenantId,
-                    roleMenuService.listRoleIdByMenuIds(menuIdsToDelete));
-                roleMenuService.deleteByMenuIds(menuIdsToDelete);
-            });
-        }
-        packageMenuApi.deleteByMenuIds(menuIdsToDelete);
-        baseMapper.deleteByIds(menuIdsToDelete);
-        evictRoleMenusAfterCommit();
-        // 在线用户的会话持有权限快照，须在删除生效后重算，否则会话内的已删权限继续生效
-        TransactionUtils.afterCommit(() -> {
-            for (Long cleanupTenantId : cleanupTenantIds) {
-                TenantUtils.execute(cleanupTenantId,
-                    () -> affectedRoleIdsByTenant.getOrDefault(cleanupTenantId, Set.of())
-                        .forEach(roleService::updateUserContext));
-            }
-        });
+        // 级联删除菜单（包含子菜单）
+        List<Long> allDeleteIdList = this.listCascadingDeleteMenuIds(ids);
+        baseMapper.deleteByIds(allDeleteIdList);
+        RedisUtils.deleteByPattern(CacheConstants.ROLE_MENU_KEY_PREFIX + StringConstants.ASTERISK);
     }
 
     @Override
@@ -170,45 +120,24 @@ public class MenuServiceImpl
     }
 
     @Override
-    @Cacheable(cacheNames = CacheConstants.ROLE_MENU_KEY_PREFIX, key = "#roleId",
-        unless = "#result == null")
+    @Cached(key = "#roleId", name = CacheConstants.ROLE_MENU_KEY_PREFIX)
     public List<MenuResp> listByRoleId(Long roleId) {
         if (SystemConstants.SUPER_ADMIN_ROLE_ID.equals(roleId)) {
             return super.list(new MenuQuery(DisEnableStatusEnum.ENABLE), null);
         }
-        List<MenuDO> menus = baseMapper.selectListByRoleId(roleId);
-        List<MenuResp> roleMenus = BeanUtil.copyToList(menus, MenuResp.class);
-        roleMenus.forEach(super::fill);
-        return roleMenus;
+        List<MenuDO> menuList = baseMapper.selectListByRoleId(roleId);
+        List<MenuResp> list = BeanUtil.copyToList(menuList, MenuResp.class);
+        list.forEach(super::fill);
+        return list;
     }
 
     @Override
     public List<Long> listExcludeTenantMenu() {
         Long roleId = roleService.getIdByCode(RoleCodeEnum.TENANT_ADMIN.getCode());
-        List<Long> allMenuIds = CollUtils.mapToList(super.list(), MenuDO::getId);
-        List<Long> tenantAdminMenuIds =
+        List<Long> allMenuIdList = CollUtils.mapToList(super.list(), MenuDO::getId);
+        List<Long> menuIdList =
             CollUtils.mapToList(baseMapper.selectListByRoleId(roleId), MenuDO::getId);
-        return CollUtil.disjunction(allMenuIds, tenantAdminMenuIds).stream().toList();
-    }
-
-    // 平台与未启用租户不设套餐上限，以 null 区别于「套餐内无菜单」的空列表
-    @SuppressWarnings("java:S1168")
-    @Override
-    public List<Long> listCurrentTenantMenuIds() {
-        if (!TenantContextHolder.isTenantEnabled() || tenantExtensionProperties.isDefaultTenant()) {
-            return null;
-        }
-        // 套餐菜单以租户管理员角色的菜单关联为准，套餐收缩时由 updateTenantMenu 同步该角色
-        Long roleId = roleService.getIdByCode(RoleCodeEnum.TENANT_ADMIN.getCode());
-        if (roleId == null) {
-            return List.of();
-        }
-        return CollUtils.mapToList(baseMapper.selectListByRoleId(roleId), MenuDO::getId);
-    }
-
-    private void evictRoleMenusAfterCommit() {
-        TransactionUtils
-            .afterCommit(() -> CacheUtils.evictAll(CacheConstants.ROLE_MENU_KEY_PREFIX));
+        return CollUtil.disjunction(allMenuIdList, menuIdList).stream().toList();
     }
 
     /**
@@ -219,11 +148,11 @@ public class MenuServiceImpl
      * @param id       ID
      */
     private void checkTitleRepeat(String title, Long parentId, Long id) {
-        AdminMessages.check(baseMapper.lambdaQuery()
+        CheckUtils.throwIf(baseMapper.lambdaQuery()
             .eq(MenuDO::getTitle, title)
             .eq(MenuDO::getParentId, parentId)
             .ne(id != null, MenuDO::getId, id)
-            .exists(), "system.menu.titleDuplicate", title);
+            .exists(), "标题为 [{}] 的菜单已存在", title);
     }
 
     /**
@@ -233,11 +162,11 @@ public class MenuServiceImpl
      * @param id   ID
      */
     private void checkNameRepeat(String name, Long id) {
-        AdminMessages.check(baseMapper.lambdaQuery()
+        CheckUtils.throwIf(baseMapper.lambdaQuery()
             .eq(MenuDO::getName, name)
             .ne(MenuDO::getType, MenuTypeEnum.BUTTON)
             .ne(id != null, MenuDO::getId, id)
-            .exists(), "system.menu.componentDuplicate", name);
+            .exists(), "组件名称为 [{}] 的菜单已存在", name);
     }
 
     /**
@@ -248,39 +177,17 @@ public class MenuServiceImpl
      */
     private List<Long> listCascadingDeleteMenuIds(List<Long> ids) {
         List<Long> menuIds = new ArrayList<>(ids);
-        List<Long> childMenuIds = baseMapper.lambdaQuery()
+        List<Long> childIdList = baseMapper.lambdaQuery()
             .select(MenuDO::getId)
             .in(MenuDO::getParentId, menuIds)
             .list()
             .stream()
             .map(MenuDO::getId)
             .toList();
-        if (childMenuIds.isEmpty()) {
+        if (childIdList.isEmpty()) {
             return menuIds;
         }
-        menuIds.addAll(this.listCascadingDeleteMenuIds(childMenuIds));
+        menuIds.addAll(this.listCascadingDeleteMenuIds(childIdList));
         return menuIds;
-    }
-
-    /**
-     * 列出菜单删除时需要清理授权关联的租户 ID 列表
-     *
-     * <p>租户未启用时返回单个 null 元素，表示在当前上下文清理一次；
-     * 启用时为全部租户加默认租户（默认租户不在 tenant 表中）。</p>
-     *
-     * @return 租户 ID 列表，未启用租户时元素为 null
-     */
-    private List<Long> listCleanupTenantIds() {
-        if (!TenantContextHolder.isTenantEnabled()) {
-            List<Long> tenantIds = new ArrayList<>(1);
-            tenantIds.add(null);
-            return tenantIds;
-        }
-        Set<Long> tenantIds = new LinkedHashSet<>(tenantApi.listAllIds());
-        Long defaultTenantId = tenantExtensionProperties.getDefaultTenantId();
-        if (defaultTenantId != null) {
-            tenantIds.add(defaultTenantId);
-        }
-        return new ArrayList<>(tenantIds);
     }
 }

@@ -1,12 +1,12 @@
 --- ### 应用配置
 application:
-  id: mulan-backend-continew
+  id: continew-admin
   # 名称
-  name: Mulan Cloud Platform (ContiNew 5 / Spring Boot 4)
+  name: ContiNew Admin
   # 描述
-  description: 木兰低空一网统飞全域监管平台后端（基于 ContiNew Admin 5.0 / Spring Boot 4.1 + PostgreSQL/PostGIS）
+  description: 持续迭代优化的前后端分离中后台管理系统框架，开箱即用，持续提供舒适的开发体验。
   # 版本
-  version: 5.0.0-SNAPSHOT
+  version: 4.2.0
   # 基本包
   base-package: top.continew.admin
   ## 作者信息配置
@@ -24,38 +24,41 @@ server:
   servlet:
     # 应用访问路径
     context-path: /
-  ## Tomcat 服务器配置
-  tomcat:
-    # HTTP POST 表单请求内容的大小上限（默认 2MB，-1 不限制）
-    max-http-form-post-size: -1
+  ## Undertow 服务器配置
+  undertow:
+    # HTTP POST 请求内容的大小上限（默认 -1，不限制）
+    max-http-post-size: -1
+    # 以下的配置会影响 buffer，这些 buffer 会用于服务器连接的 IO 操作，有点类似 Netty 的池化内存管理
+    # 每块 buffer的空间大小（越小的空间被利用越充分，不要设置太大，以免影响其他应用，合适即可）
+    buffer-size: 512
+    # 是否分配的直接内存（NIO 直接分配的堆外内存）
+    direct-buffers: true
     threads:
-      # 最大工作线程数（默认 200）
-      max: 256
-    # 连接承载能力不在此显式配置：沿用 Spring Boot 默认 max-connections: 8192、
-    # accept-count: 100。缓冲区由连接器与 max-swallow-size（默认 2MB）管理。
+      # 设置 IO 线程数，它主要执行非阻塞的任务，它们会负责多个连接（默认每个 CPU 核心一个线程）
+      io: 8
+      # 阻塞任务线程池，当执行类似 Servlet 请求阻塞操作，Undertow 会从这个线程池中取得线程（它的值设置取决于系统的负载）
+      worker: 256
 
 --- ### Spring 项目配置
 spring:
   application:
     name: ${application.id}
     version: ${application.version}
-  ## 虚拟线程（JDK 21/25 + Spring Boot 4，提升高并发物联与 DB/HTTP I/O 吞吐）
-  threads:
-    virtual:
-      enabled: true
   ## 环境配置
   profiles:
     # 启用的环境
     active: ${PROFILES_ACTIVE:dev}
+    include:
+      - generator
   main:
     # 允许定义重名的 bean 对象覆盖原有的 bean
     allow-bean-definition-overriding: true
     # 允许循环依赖
     allow-circular-references: true
-  messages:
-    basename: i18n/messages,i18n/business,ValidationMessages
-    encoding: UTF-8
-    fallback-to-system-locale: false
+  ## 虚拟线程配置（JDK 21+）
+  threads:
+    virtual:
+      enabled: true
   ## Jackson 配置
   jackson:
     # 大数值序列化模式
@@ -152,7 +155,7 @@ nextdoc4j:
 --- ### 全局响应配置
 continew-starter.web.response:
   # 是否开启国际化（默认：false）
-  i18n: true
+  i18n: false
   # 自定义失败 HTTP 状态码（默认：200，建议业务和通信状态码区分）
   default-http-status-code-on-error: 200
   # 自定义成功响应码（默认：0）
@@ -165,6 +168,8 @@ continew-starter.web.response:
   default-error-msg: 服务器异常，请联系管理员
   # 是否将原生异常错误信息填充到状态信息中
   origin-exception-using-detail-message: false
+  # 响应类全名（配置后 response-style 将不再生效）
+  response-class-full-name: top.continew.starter.web.model.R
 
 --- ### 日志配置
 ## API 请求/响应日志配置
@@ -188,6 +193,11 @@ logging:
 continew-starter.trace:
   enabled: true
   trace-id-name: X-Trace-Id
+  ## TLog 配置
+  tlog:
+    enable-invoke-time-print: false
+    pattern: '[$spanId][$traceId]'
+    mdc-enable: false
 
 --- ### CRUD 配置
 continew-starter.crud:
@@ -213,6 +223,8 @@ continew-starter.tenant:
     - tenant # 租户表
     - tenant_package # 租户套餐表
     - tenant_package_menu # 租户套餐与菜单关联表
+    - gen_config # 代码生成配置表
+    - gen_field_config # 代码生成字段配置表
     - sys_menu # 菜单表
     - sys_dict # 字典表
     - sys_dict_item # 字典项表
@@ -222,8 +234,6 @@ continew-starter.tenant:
     - sys_sms_log # 短信日志表
     - sys_client # 客户端表
     - sys_app # 应用表
-    - sys_data_resource # 数据资源表（平台全局）
-    - sys_data_resource_field # 数据资源字段表（平台全局）
   # 忽略菜单 ID（租户不能使用的菜单）
   ignore-menus:
     - 1050 # 菜单管理
@@ -234,6 +244,7 @@ continew-starter.tenant:
     - 3000 # 租户管理
     - 7000 # 能力开放
     - 8000 # 任务调度
+    - 9000 # 开发工具
 
 --- ### 限流器配置
 continew-starter.rate-limiter:
@@ -287,7 +298,8 @@ mybatis-plus:
     # MyBatis 自动映射策略
     # NONE：不启用 PARTIAL：只对非嵌套 resultMap 自动映射 FULL：对所有 resultMap 自动映射
     auto-mapping-behavior: PARTIAL
-    database-id: pgsql
+    database-id: mysql
+    #database-id: pgsql
   ## 全局配置
   global-config:
     banner: true
@@ -310,7 +322,7 @@ mybatis-plus:
     # 分页插件配置
     pagination:
       enabled: true
-      db-type: POSTGRE_SQL
+      db-type: MYSQL
 
 --- ### CosId 配置
 cosid:
@@ -379,18 +391,11 @@ continew-starter.refresh-token:
 
 --- ### 认证配置
 auth:
-  ## 在线用户配置
-  online:
-    # 最后活跃时间落在该窗口内才展示为「在线」，只影响展示与筛选，不参与失效判断
-    presence-window: 5m
   ## 密码配置
   password:
-    # 过期与闲置两类判定共用的自助通道路径：密码过期用户可继续访问以自助改密，
-    # 闲置失效判定同样豁免这些路径。见 SaExtensionInterceptor 闲置判定。
     excludes:
       - /auth/user/route
       - /auth/user/info
       - /auth/logout
-      # 必须与 UserProfileController#updatePassword 一致，写错会导致过期用户无法自助改密
-      - /user/profile/password
+      - /system/user/password
 

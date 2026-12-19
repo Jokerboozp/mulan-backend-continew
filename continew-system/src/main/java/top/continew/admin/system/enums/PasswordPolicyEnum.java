@@ -26,10 +26,10 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import top.continew.admin.common.constant.GlobalConstants;
 import top.continew.admin.common.constant.RegexConstants;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.model.entity.user.UserDO;
 import top.continew.admin.system.service.OptionService;
 import top.continew.admin.system.service.UserPasswordHistoryService;
+import top.continew.starter.core.util.validation.ValidationUtils;
 
 import java.util.Map;
 
@@ -66,20 +66,19 @@ public enum PasswordPolicyEnum {
     PASSWORD_EXPIRATION_WARNING_DAYS("密码到期提醒取值范围为 %d-%d 天", GlobalConstants.Boolean.NO, 998, null) {
 
         @Override
-        public void validateRange(int value, Map<String, String> policyValueByCode) {
-            if (CollUtil.isEmpty(policyValueByCode)) {
-                super.validateRange(value, policyValueByCode);
+        public void validateRange(int value, Map<String, String> policyMap) {
+            if (CollUtil.isEmpty(policyMap)) {
+                super.validateRange(value, policyMap);
                 return;
             }
-            Integer passwordExpirationDays =
-                ObjectUtil.defaultIfNull(Convert.toInt(policyValueByCode
-                    .get(PASSWORD_EXPIRATION_DAYS.name())), SpringUtil.getBean(OptionService.class)
-                        .getValueByCode2Int(PASSWORD_EXPIRATION_DAYS.name()));
+            Integer passwordExpirationDays = ObjectUtil.defaultIfNull(Convert.toInt(policyMap
+                .get(PASSWORD_EXPIRATION_DAYS.name())), SpringUtil.getBean(OptionService.class)
+                    .getValueByCode2Int(PASSWORD_EXPIRATION_DAYS.name()));
             if (passwordExpirationDays > GlobalConstants.Boolean.NO) {
-                AdminMessages.reject(value >= passwordExpirationDays, "auth.password.warningRange");
+                ValidationUtils.throwIf(value >= passwordExpirationDays, "密码到期提醒时间应小于密码有效期");
                 return;
             }
-            super.validateRange(value, policyValueByCode);
+            super.validateRange(value, policyMap);
         }
     },
 
@@ -91,12 +90,13 @@ public enum PasswordPolicyEnum {
         @Override
         public void validate(String password, int value, UserDO user) {
             // 最小长度校验
-            AdminMessages.reject(StrUtil.length(password) < value, "auth.password.tooShort", value);
+            ValidationUtils.throwIf(StrUtil.length(password) < value,
+                this.getMsg().formatted(value));
             // 完整校验
             int passwordMaxLength = this.getMax();
-            AdminMessages.reject(!ReUtil.isMatch(RegexConstants.PASSWORD_TEMPLATE
-                .formatted(value, passwordMaxLength), password), "auth.password.formatRange", value,
-                passwordMaxLength);
+            ValidationUtils.throwIf(!ReUtil.isMatch(RegexConstants.PASSWORD_TEMPLATE
+                .formatted(value, passwordMaxLength), password),
+                "密码长度为 {}-{} 个字符，支持大小写字母、数字、特殊字符，至少包含字母和数字", value, passwordMaxLength);
         }
     },
 
@@ -107,18 +107,19 @@ public enum PasswordPolicyEnum {
         GlobalConstants.Boolean.YES, "密码必须包含特殊字符") {
 
         @Override
-        public void validateRange(int value, Map<String, String> policyValueByCode) {
-            AdminMessages.reject(
-                value != GlobalConstants.Boolean.YES && value != GlobalConstants.Boolean.NO,
-                rangeKey(name()), GlobalConstants.Boolean.YES,
-                GlobalConstants.Boolean.NO);
+        public void validateRange(int value, Map<String, String> policyMap) {
+            ValidationUtils
+                .throwIf(
+                    value != GlobalConstants.Boolean.YES && value != GlobalConstants.Boolean.NO,
+                    this
+                        .getDescription()
+                        .formatted(GlobalConstants.Boolean.YES, GlobalConstants.Boolean.NO));
         }
 
         @Override
         public void validate(String password, int value, UserDO user) {
-            AdminMessages.reject(value == GlobalConstants.Boolean.YES && !ReUtil
-                .isMatch(RegexConstants.SPECIAL_CHARACTER, password),
-                "auth.password.symbolRequired");
+            ValidationUtils.throwIf(value == GlobalConstants.Boolean.YES && !ReUtil
+                .isMatch(RegexConstants.SPECIAL_CHARACTER, password), this.getMsg());
         }
     },
 
@@ -129,19 +130,21 @@ public enum PasswordPolicyEnum {
         GlobalConstants.Boolean.YES, "密码不允许包含正反序用户名") {
 
         @Override
-        public void validateRange(int value, Map<String, String> policyValueByCode) {
-            AdminMessages.reject(
-                value != GlobalConstants.Boolean.YES && value != GlobalConstants.Boolean.NO,
-                rangeKey(name()), GlobalConstants.Boolean.YES,
-                GlobalConstants.Boolean.NO);
+        public void validateRange(int value, Map<String, String> policyMap) {
+            ValidationUtils
+                .throwIf(
+                    value != GlobalConstants.Boolean.YES && value != GlobalConstants.Boolean.NO,
+                    this
+                        .getDescription()
+                        .formatted(GlobalConstants.Boolean.YES, GlobalConstants.Boolean.NO));
         }
 
         @Override
         public void validate(String password, int value, UserDO user) {
             if (value <= GlobalConstants.Boolean.NO) {
                 String username = user.getUsername();
-                AdminMessages.reject(StrUtil.containsAnyIgnoreCase(password, username, StrUtil
-                    .reverse(username)), "auth.password.containsUsername");
+                ValidationUtils.throwIf(StrUtil.containsAnyIgnoreCase(password, username, StrUtil
+                    .reverse(username)), this.getMsg());
             }
         }
     },
@@ -155,9 +158,11 @@ public enum PasswordPolicyEnum {
         public void validate(String password, int value, UserDO user) {
             UserPasswordHistoryService userPasswordHistoryService = SpringUtil
                 .getBean(UserPasswordHistoryService.class);
-            AdminMessages.reject(
-                userPasswordHistoryService.isPasswordReused(user.getId(), password, value),
-                "auth.password.reused", value);
+            ValidationUtils
+                .throwIf(userPasswordHistoryService.isPasswordReused(user.getId(), password, value),
+                    this
+                        .getMsg()
+                        .formatted(value));
         }
     },;
 
@@ -186,21 +191,17 @@ public enum PasswordPolicyEnum {
      */
     public static final OptionCategoryEnum CATEGORY = OptionCategoryEnum.PASSWORD;
 
-    private static String rangeKey(String name) {
-        return "auth.policy." + name + ".range";
-    }
-
     /**
      * 校验取值范围
      *
      * @param value     值
-     * @param policyValueByCode 策略集合
+     * @param policyMap 策略集合
      */
-    public void validateRange(int value, Map<String, String> policyValueByCode) {
+    public void validateRange(int value, Map<String, String> policyMap) {
         Integer minValue = this.getMin();
         Integer maxValue = this.getMax();
-        AdminMessages.reject(value < minValue || value > maxValue, rangeKey(name()), minValue,
-            maxValue);
+        ValidationUtils.throwIf(value < minValue || value > maxValue, this.getDescription()
+            .formatted(minValue, maxValue));
     }
 
     /**

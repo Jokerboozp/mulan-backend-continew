@@ -3,7 +3,7 @@ title: 认证与安全
 description: 说明 ContiNew Admin 的 Sa-Token + JWT 认证、Refresh Token 双令牌轮换、RSA 密码加密传输与登录处理器扩展方式。
 ---
 
-认证链路分两层。Access Token 由 Sa-Token 1.46.0（jwt-simple 模式）签发与管理，负责短期接口访问；Refresh Token 由 ContiNew Starter 的 `continew-starter-auth-refresh-token` 模块以独立 Redis 会话管理，负责在 Access Token 过期后安全轮换新令牌（自 4.2.0 起引入，对应 `SessionController`）。两类凭证职责分离，互不替代。
+认证链路分两层。Access Token 由 Sa-Token 1.45.0（jwt-simple 模式）签发与管理，负责短期接口访问；Refresh Token 由 ContiNew Starter 的 `continew-starter-auth-refresh-token` 模块以独立 Redis 会话管理，负责在 Access Token 过期后安全轮换新令牌（自 4.2.0 起引入，对应 `SessionController`）。两类凭证职责分离，互不替代。
 
 ## 令牌模型
 
@@ -25,15 +25,7 @@ Refresh Token 的密钥来自独立环境变量 `REFRESH_TOKEN_SECRET`，配置�
 
 ### 注销
 
-`POST /auth/logout` 撤销当前 Access Token 关联的 Refresh Session，并注销该 Access Token。自 5.0.0 起，浏览器在刷新和注销时可以用可选的 `expectedSessionId` 指定预期会话。它只限制操作对象，不能代替凭据或 Cookie 来源校验。正常的同会话注销仍会清除 Cookie；若随请求到达的 Refresh Token 与 Bearer 不属于同一会话，服务端只处理 Bearer，不清除另一个会话的 Cookie。仅使用 Refresh Token 的既有 Cookie 或 BODY 客户端无需增加字段。
-
-### 用户上下文与线程本地
-
-`UserContextHolder.getContext()` 把当前登录用户的 `UserContext` 缓存在 `TransmittableThreadLocal` 中，同一请求内重复读取直接命中缓存、不查库。返回缓存前先比对 Sa-Token 当前登录标识：容器线程会被复用，上一请求若在其清理逻辑执行前抛出异常，缓存里可能是他人的上下文，归属不符（含当前请求未登录）时连同额外上下文一并丢弃，并按当前会话重新加载。取不到登录标识的非 Web 线程（如经 `TransmittableThreadLocal` 传递上下文的异步任务）按原样返回缓存。
-
-清理入口在 `SaExtensionInterceptor`：`preHandle` 抛出异常时 Spring 不回调该拦截器的 `afterCompletion`，异常分支 `UserContextHolder.clearContext()` 后原样抛出；401、403 短路分支返回 `false` 前同样清除；正常放行的请求由 `afterCompletion` 清除。
-
-需要同步在线用户权限数据时调用 `UserContextHolder.updateSessionContext(context)`，它只写用户级 SaSession，不改动当前线程。`setContext(context)` 会同时写线程本地，用于上下文属主就是当前登录用户的场景（如 `AuthTokenServiceImpl` 登录签发令牌）。
+`POST /auth/logout` 同时撤销 Refresh Session 与当前 Access Token，并清除 Cookie。只丢 Access Token 不撤销 Refresh Session 等于没退出，前端仍能静默换新令牌。
 
 ## 密码加密传输
 

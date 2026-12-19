@@ -16,17 +16,16 @@
 
 package top.continew.admin.auth.handler;
 
-import cn.hutool.core.util.StrUtil;
 import org.springframework.stereotype.Component;
 import top.continew.admin.auth.AbstractLoginHandler;
 import top.continew.admin.auth.enums.AuthTypeEnum;
 import top.continew.admin.auth.model.req.PhoneLoginReq;
 import top.continew.admin.auth.model.resp.LoginResp;
 import top.continew.admin.common.constant.CacheConstants;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.model.entity.user.UserDO;
 import top.continew.admin.system.model.resp.ClientResp;
 import top.continew.starter.cache.redisson.util.RedisUtils;
+import top.continew.starter.core.util.validation.ValidationUtils;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,25 +41,23 @@ import jakarta.servlet.http.HttpServletResponse;
 public class PhoneLoginHandler extends AbstractLoginHandler<PhoneLoginReq> {
 
     @Override
-    public LoginResp login(PhoneLoginReq req, ClientResp client,
-        HttpServletRequest request,
+    public LoginResp login(PhoneLoginReq req, ClientResp client, HttpServletRequest request,
         HttpServletResponse response) {
         // 验证手机号
         UserDO user = userService.getByPhone(req.getPhone());
-        AdminMessages.reject(user == null, "auth.login.phoneNotLinked");
+        ValidationUtils.throwIfNull(user, "此手机号未绑定本系统账号");
         // 执行认证
         return super.authenticate(user, client, request, response);
     }
 
     @Override
-    public void preLogin(PhoneLoginReq req, ClientResp client,
-        HttpServletRequest request) {
+    public void preLogin(PhoneLoginReq req, ClientResp client, HttpServletRequest request) {
         super.preLogin(req, client, request);
         String phone = req.getPhone();
         String captchaKey = CacheConstants.CAPTCHA_KEY_PREFIX + phone;
         String captcha = RedisUtils.get(captchaKey);
-        AdminMessages.reject(StrUtil.isBlank(captcha), CAPTCHA_EXPIRED);
-        AdminMessages.reject(!StrUtil.equalsIgnoreCase(req.getCaptcha(), captcha), CAPTCHA_ERROR);
+        ValidationUtils.throwIfBlank(captcha, CAPTCHA_EXPIRED);
+        ValidationUtils.throwIfNotEqualIgnoreCase(req.getCaptcha(), captcha, CAPTCHA_ERROR);
         RedisUtils.delete(captchaKey);
     }
 

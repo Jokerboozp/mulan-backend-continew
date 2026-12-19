@@ -12,13 +12,12 @@ icon: Server
 
 | 组件 | 版本 | 说明 |
 |:-----|:-----|:-----|
-| JDK | 17 | Spring Boot 4 的最低要求，打包与运行都需要 |
+| JDK | 17 | Spring Boot 3 的最低要求，打包与运行都需要 |
 | Maven | 3.9.16 | 项目用 Maven Wrapper 锁定，直接用 `./mvnw` |
-| Node.js | 22 | 前端构建（Vite 8 要求 Node 20.19+ / 22.12+） |
-| pnpm | 锁定版本 | 版本由 `continew-ui/package.json` 的 `packageManager` 字段锁定，`corepack enable` 后自动使用 |
-| MySQL | 8.4.13 | 也支持 PostgreSQL 16+，见下方切换步骤 |
-| Redis | 7.2.17 | 会话、缓存、验证码、限流共用 |
-| Nginx | 1.29.1 | 前端静态资源托管与后端反向代理 |
+| Node.js / pnpm | Node 22 / pnpm 9.3.0 | 仅构建前端时需要 |
+| MySQL | 8.0.42 | 也支持 PostgreSQL，见下方切换步骤 |
+| Redis | 7.2.8 | 会话、缓存、验证码、限流共用 |
+| Nginx | 1.27.0 | 前端静态资源托管与后端反向代理 |
 | Docker / Docker Compose | 任意近期版本 | 仅容器化部署需要 |
 
 ## 第 1 步：生产配置
@@ -45,11 +44,7 @@ continew-starter.web.cors:
 
 ### 前端
 
-`pnpm build` 使用 `.env.production`，确认 `VITE_API_BASE_URL` 指向实际后端域名（出厂值 `https://api.continew.top`，自建部署换成自己的域名，开启 SSL 用 `https`）。该完整 URL 会在构建时烧进前端产物，浏览器直连后端域名，对应 Nginx 出厂的双站点结构。
-
-`VITE_APP_RSA_PUBLIC_KEY` 必须与后端 `FIELD_ENCRYPT_PUBLIC_KEY` 注入的公钥属于同一密钥对，且**不能沿用仓库内的示例密钥**。`.env.production` 的出厂值与 `application-dev.yml` 的示例密钥对配套，其私钥随仓库公开，只能用于本地联调；生产沿用等于让登录密码可被任何拿到仓库的人解密。生成自己的密钥对后，公钥写入 `.env.production`（或构建时注入）再执行 `pnpm build`，私钥仅通过 `FIELD_ENCRYPT_PRIVATE_KEY` 注入后端，不入库。
-
-前后端同域名部署时改用 `VITE_API_PREFIX=/api` + 后端地址，并放开 Nginx 前端站点里 `/api/` 的注释样例；此时 Refresh Token Cookie 天然同源，`cookie-allowed-origins` 的配置压力最小。
+`pnpm build` 使用 `.env.production`，确认 `VITE_API_BASE_URL` 与 `VITE_API_WS_URL` 指向实际后端地址（开启 SSL 用 `https` / `wss`）。前后端同域名部署时改用 `VITE_API_PREFIX=/api` + 后端地址，并放开 Nginx 里 `/api/` 的代理配置；同源部署下 Refresh Token Cookie 天然同源，`cookie-allowed-origins` 的配置压力最小。
 
 前端环境变量要点见[前端开发](/docs/admin/development/frontend)，完整清单见[环境变量参考](/docs/admin/reference/environment)。
 
@@ -91,18 +86,17 @@ app/
 
 ### 前端
 
-前端源码在本仓库 `continew-ui/` 目录：
+前端在独立仓库 [continew-admin-ui](https://github.com/continew-org/continew-admin-ui) 中：
 
 ```bash
-cd continew-ui
 pnpm install
 pnpm build
 ```
 
-产物在 `continew-ui/dist/`，部署时把整个目录交给 Nginx（compose 中挂载到 `/usr/share/nginx/html/`）。
+产物在 `dist/`，部署时把整个目录交给 Nginx（compose 中挂载到 `/usr/share/nginx/html/`）。
 
 <Callout type="info">
-`pnpm build` 只执行 `vite build`，类型检查由 `pnpm typecheck` 单独执行，需要 CI 把关时在流水线里另行安排。`VITE_CLIENT_ID` 必须与后端「系统管理 → 系统配置 → 客户端配置」中某条启用状态的客户端 ID 一致，否则登录会被拒绝。
+`pnpm build` 会先跑 `vue-tsc --noEmit` 做类型检查再执行 `vite build`，类型错误会直接中断构建。`VITE_CLIENT_ID` 必须与后端「系统管理 → 系统配置 → 客户端配置」中某条启用状态的客户端 ID 一致，否则登录会被拒绝。
 </Callout>
 
 ## 第 3 步：产物落位
@@ -118,18 +112,19 @@ docker/continew-admin/
 
 `docker/continew-admin/Dockerfile` 只把 `./bin/*.jar` 复制进镜像，依赖与配置靠 compose 的 volumes 挂载（`/docker/continew-admin/lib/:/app/lib/`）。**宿主目录 `/docker/continew-admin/lib/` 必须是上面复制过来的真实依赖目录，只创建空目录会让主程序加载不到任何依赖。**
 
-需要定时任务时，按 [Snail Job 官方文档](https://snailjob.opensnail.com/)自行部署调度服务端，可直接使用官方 Docker 镜像；客户端版本由 continew-starter 底座统一管理（见[技术栈基线](/docs/admin/introduction)），服务端版本需与客户端兼容。前端 `dist/` 内容复制到 `/docker/continew-admin/web/`。
+需要定时任务时，把 `continew-extension/continew-extension-schedule-server/target/continew-extension-schedule-server.jar` 复制到 `docker/schedule-server/` 下（也可以直接用 Snail Job 官方镜像部署，二者等价）。前端 `dist/` 内容复制到 `/docker/continew-admin/web/`。
 
 ## 第 4 步：编排与启动
 
-`docker/` 提供完整编排样例，包含四个服务。
+`docker/` 提供完整编排样例，包含五个服务。
 
 | 服务 | 镜像 | 端口 | 职责 |
 |:-----|:-----|:-----|:-----|
-| mysql | mysql:8.4.13 | 3306 | 业务数据库（含注释掉的 postgres:16 备选） |
-| redis | redis:7.2.17 | 6379 | 缓存与会话 |
-| continew-server | continew-server:5.0.0-SNAPSHOT（本地构建） | 18000、17889 | 后端主服务，17889 为 Snail Job 客户端端口 |
-| continew-web | nginx:1.29.1 | 80、443 | 前端静态资源与后端反向代理 |
+| mysql | mysql:8.0.42 | 3306 | 业务数据库（含注释掉的 postgres:14.2 备选） |
+| redis | redis:7.2.8 | 6379 | 缓存与会话 |
+| continew-server | continew-server:4.2.0（本地构建） | 18000、17889 | 后端主服务，17889 为 Snail Job 客户端端口 |
+| continew-web | nginx:1.27.0 | 80、443 | 前端静态资源与后端反向代理 |
+| schedule-server | schedule-server（本地构建） | 18001、17888 | Snail Job 调度中心，可选 |
 
 <Steps>
 <Step>
@@ -141,7 +136,7 @@ docker/continew-admin/
 
 编辑 `docker/docker-compose.yml` 的 `environment`，把占位值换成真实值。必填的凭据与密钥包括 `DB_USER`、`DB_PWD`、`REDIS_PWD`、`ACCESS_TOKEN_JWT_SECRET`、`REFRESH_TOKEN_SECRET`、`FIELD_ENCRYPT_PASSWORD`、`FIELD_ENCRYPT_PUBLIC_KEY`、`FIELD_ENCRYPT_PRIVATE_KEY`，启用任务调度还要 `SCHEDULE_TOKEN`、`SCHEDULE_PASSWORD`。两个 Token 密钥都要高熵随机、至少 32 字符且互不相同。
 
-调度相关的地址需指向自行部署的服务端：`SCHEDULE_HOST`（服务端主机名或 IP）、`SCHEDULE_PORT`（通讯端口 17888）、`SCHEDULE_API_URL`（OpenAPI 地址，如 `http://<服务端主机>:8080/snail-job`）。`SCHEDULE_API_URL` 缺省是 `http://127.0.0.1:8080/snail-job`，在容器里会指向后端自身而不是调度中心，必须显式覆盖。
+调度相关的地址按容器拓扑配置：`SCHEDULE_HOST: schedule-server`、`SCHEDULE_PORT: 17888`、`SCHEDULE_API_URL: http://schedule-server:18001/snail-job`。`SCHEDULE_API_URL` 缺省是 `http://127.0.0.1:18001/snail-job`，在容器里会指向后端自身而不是调度中心，必须显式覆盖。
 
 </Step>
 <Step>
@@ -162,30 +157,7 @@ MySQL 与 Redis 配了健康检查，后端会等两者就绪后启动。首次�
 
 后端镜像基于 `bellsoft/liberica-openjdk-debian:17.0.14`，JVM 参数预置 ZGC、Metaspace 上限 256MB，OOM 时自动向 `/app/logs/oom.hprof` 写堆转储（该目录已挂载到宿主，容器重建后仍可拿到现场）。
 
-不使用任务调度时把 `application-prod.yml` 的 `snail-job.enabled` 改为 `false`；prod 默认为 `true`，未部署调度服务端会让任务相关功能报错。
-
-## 升级与回滚
-
-菜单和字典缓存的结构在 5.0.0 有调整。切换版本时安排维护窗口，停止菜单、角色授权、套餐、字典编辑和相关任务，摘除流量并停掉所有实例，清理以下 Redis 缓存后再启动目标版本，避免新旧结构混读。
-
-| 内容 | Redis 键 | 类型 |
-|:-----|:---------|:-----|
-| 角色菜单 | `ROLE_MENU:::<角色 ID>` | string |
-| 数据库字典 | `DICT:`，字段为字典编码 | hash |
-| 字典回填锁 | `DICT:fill-lock` | string |
-
-从旧版本升级时，旧的 `DICT::<字典编码>` 字符串键不再使用，可以一并清理。
-
-先只读核对键的归属和类型，确认属于本应用后再按完整实键删除。`DICT:fill-lock` 存在时，等锁释放后再操作。不要清空整个 Redis，也不要动会话、验证码等其他键。
-
-```bash
-redis-cli --scan --pattern 'ROLE_MENU:::*'
-redis-cli --scan --pattern 'DICT::*'
-redis-cli TYPE 'DICT:'
-redis-cli EXISTS 'DICT:fill-lock'
-```
-
-启动目标版本后，用有权限的账号检查 `/auth/user/route` 和 `/system/common/dict/{code}`：英语下已有译文的菜单和字典项显示英文，路径和字典值不变。回滚时保留新增的可空列和已存译文，不回退表结构，也不删除 Liquibase 记录。
+不使用任务调度时可以不启动 schedule-server，并把 `application-prod.yml` 的 `snail-job.enabled` 改为 `false`；prod 默认为 `true`，缺失调度中心会让任务相关功能报错。
 
 ## Nginx 配置
 
@@ -193,7 +165,7 @@ redis-cli EXISTS 'DICT:fill-lock'
 
 后端站点（`api.continew.top`）把请求反代到 `upstream admin-server`（`172.17.0.1:18000`），三个要点：
 
-- `proxy_http_version 1.1` 配合 `Upgrade` 头转发，WebSocket（`/websocket`）才能工作。前端登录后由 `MessageSocket`（`continew-ui/src/layouts/message-effects.tsx`）常驻连接该端点，收到推送就刷新站内信角标与列表；断线 5 秒后自动重连，token 在每次重连时重新读取，会话刷新后仍能接上。后端的 `continew-starter.messaging.websocket.allowed-origins` 取自 `application.url`，换域名时这个值要一并改，否则握手被跨域校验拒绝；
+- `proxy_http_version 1.1` 配合 `Upgrade` 头转发，WebSocket（`/websocket`）才能工作；
 - `X-Forwarded-For` 显式覆盖为 `$remote_addr`，不信任客户端自带的转发头，防止伪造来源 IP 绕过限流；
 - `client_max_body_size 100m`，要大于等于后端 `spring.servlet.multipart` 的 20MB 上限，分片上传场景按需再调大。
 
@@ -220,18 +192,16 @@ location / {
 
 ## 切换到 PostgreSQL
 
-仓库默认使用 MySQL。5.0.0 开发版内置 `ocn-admin-mysql2pgsql`，clone 后可让编程助手用它切换应用数据源。它先只读列出 profile、方言、迁移入口和驱动；如果没说清切换范围，会先询问，再展示将修改的文件。
+新项目直接选择 PostgreSQL 时，需要改四处，只改 `database-id` 不够：
 
-| 你要部署的环境 | 配置落点 |
-|:--|:--|
-| 仅默认 dev 使用 PostgreSQL | dev 使用 P6Spy 的 PG URL，单独覆盖方言并引用 `db.changelog-dev-pgsql.yaml`。prod、共享配置和原 master 不变，保留两个 JDBC 驱动。 |
-| 所有运行环境都替换 MySQL | dev 仍用 P6Spy，prod 使用裸 `jdbc:postgresql://` 与 `org.postgresql.Driver`。共享方言和 `db.changelog-master.yaml` 都切 PG，`continew-common/pom.xml` 仅保留 PG 驱动。额外运行 profile 无法确定时，工具会列出路径并停止。 |
+1. `application.yml` 的 `mybatis-plus.database-id` 改为 `pgsql`（分页方言靠它区分）；
+2. 数据源 URL 与驱动：`jdbc:postgresql://host:5432/db`，驱动 `org.postgresql.Driver`，`application-prod.yml` 与 `application-dev.yml` 都要改；
+3. Liquibase 的 `db.changelog-master.yaml` 把 MySQL 的 include 切到 PostgreSQL 的 include，两份脚本在 `db/changelog/mysql` 与 `db/changelog/postgresql`；
+4. 代码生成器的类型映射按 PostgreSQL 方言提供（`application-generator.yml` 已内置 `int2` / `int4` / `int8` 等映射）。
 
-手动核对时看两个不同的键：`mybatis-plus.configuration.database-id` 取 `pgsql`，`mybatis-plus.extension.pagination.db-type` 取 `POSTGRE_SQL`。Liquibase 按原 master 已登记的顺序加载 `db/changelog/postgresql/` 下的同名脚本；未登记的 SQL 不会因为位于该目录而执行。
-
-在部署环境把 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER` 和 `DB_PWD` 指向已准备好的 PG 库。沿用仓内 PG URL 的会话时区和 `stringtype=unspecified` 参数；prod 的 `${DB_PWD}` 保持无默认值。Liquibase 默认复用业务数据源；若另设 `spring.liquibase.default-schema`，需与业务连接通过 `currentSchema` 或角色 `search_path` 实际选用的 schema 一致。
-
-改过驱动后用项目 Maven Wrapper 从仓根重新打包，在新制品中确认驱动，再用目标 profile 启动并核对 Liquibase 执行记录。静态预览不能验证连接或启动。Redis 和生产密钥仍按下方清单准备。切换不创建数据库、不迁移 MySQL 数据，也不修改 SQL 或仓库的测试与部署基建。
+<Callout type="info">
+已有 MySQL 库迁移到 PostgreSQL 属于数据迁移，不在文档范围。建库字符集建议 UTF8，排序规则与 MySQL 场景保持一致再校验分页与排序行为。
+</Callout>
 
 ## 生产检查清单
 
@@ -256,7 +226,7 @@ location / {
 
 **基础设施**
 
-- [ ] 已在所选实例建库（默认 `continew_admin`），MySQL 用 utf8mb4 或 PostgreSQL 用 UTF8；Liquibase 首次启动自动建表
+- [ ] MySQL 已建库（默认 `continew_admin`），字符集 utf8mb4；Liquibase 首次启动自动建表
 - [ ] Redis 已设置密码，`bind` 不暴露公网
 - [ ] Nginx `client_max_body_size` 不小于后端上传上限
 - [ ] 日志目录（`/app/logs`）已挂载持久化，OOM 堆转储可回取
@@ -266,5 +236,6 @@ location / {
 
 - [docker/docker-compose.yml](https://github.com/continew-org/continew-admin/blob/dev/docker/docker-compose.yml)
 - [docker/continew-admin/Dockerfile](https://github.com/continew-org/continew-admin/blob/dev/docker/continew-admin/Dockerfile)
+- [docker/schedule-server/Dockerfile](https://github.com/continew-org/continew-admin/blob/dev/docker/schedule-server/Dockerfile)
 - [docker/nginx/conf/nginx.conf](https://github.com/continew-org/continew-admin/blob/dev/docker/nginx/conf/nginx.conf)
 - [continew-server/pom.xml（胖瘦包 profile）](https://github.com/continew-org/continew-admin/blob/dev/continew-server/pom.xml)

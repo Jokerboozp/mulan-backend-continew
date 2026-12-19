@@ -1,6 +1,6 @@
 services:
   mysql:
-    image: mysql:8.4.13
+    image: mysql:8.0.42
     container_name: mysql
     restart: always
     logging:
@@ -21,6 +21,7 @@ services:
       #MYSQL_USER: 你的数据库用户名
       #MYSQL_PASSWORD: 你的数据库密码
     command:
+      --default-authentication-plugin=mysql_native_password
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_general_ci
       --explicit_defaults_for_timestamp=true
@@ -32,7 +33,7 @@ services:
       retries: 20
       start_period: 30s
 #  postgresql:
-#    image: postgres:16
+#    image: postgres:14.2
 #    container_name: postgresql
 #    restart: always
 #    ports:
@@ -45,7 +46,7 @@ services:
 #      POSTGRES_PASSWORD: 你的用户密码
 #      POSTGRES_DB: continew_admin
   redis:
-    image: redis:7.2.17
+    image: redis:7.2.8
     container_name: redis
     restart: always
     logging:
@@ -70,7 +71,7 @@ services:
       start_period: 5s
   continew-server:
     build: ./continew-admin
-    image: continew-server:5.0.0-SNAPSHOT
+    image: continew-server:4.2.0-SNAPSHOT
     container_name: continew-server
     restart: always
     logging:
@@ -98,9 +99,9 @@ services:
       REDIS_PORT: 6379
       REDIS_PWD: 你的 Redis 密码
       REDIS_DB: 0
-      SCHEDULE_HOST: 你的调度服务端主机名
+      SCHEDULE_HOST: schedule-server
       SCHEDULE_PORT: 17888
-      SCHEDULE_API_URL: http://你的调度服务端主机名:8080/snail-job
+      SCHEDULE_API_URL: http://schedule-server:18001/snail-job
       SCHEDULE_TOKEN: 任务调度服务端 Token
       SCHEDULE_PASSWORD: 任务调度控制台密码
       ACCESS_TOKEN_JWT_SECRET: 你的访问令牌 JWT 密钥（至少 32 字符）
@@ -116,7 +117,7 @@ services:
       mysql:
         condition: service_healthy
   continew-web:
-    image: nginx:1.29.1
+    image: nginx:1.27.0
     container_name: continew-web
     restart: always
     logging:
@@ -135,3 +136,28 @@ services:
       - /docker/continew-admin/web/:/usr/share/nginx/html/
     environment:
       TZ: Asia/Shanghai
+  schedule-server:
+    build: ./schedule-server
+    image: schedule-server:1.8.0
+    container_name: schedule-server
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    ports:
+      - '18001:18001'
+      - '17888:17888'
+    volumes:
+      - /docker/schedule-server/logs/:/app/logs/
+    environment:
+      TZ: Asia/Shanghai
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: 你的数据库用户名
+      DB_PWD: 你的数据库密码
+      DB_NAME: continew_admin_job
+    depends_on:
+      mysql:
+        condition: service_healthy

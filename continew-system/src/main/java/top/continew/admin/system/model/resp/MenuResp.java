@@ -46,12 +46,6 @@ public class MenuResp extends BaseResp {
     private String title;
 
     /**
-     * 英文标题
-     */
-    @Schema(description = "英文标题", example = "User Management", nullable = true)
-    private String titleEn;
-
-    /**
      * 上级菜单 ID
      */
     @Schema(description = "上级菜单 ID", example = "1000")

@@ -41,6 +41,12 @@
             <artifactId>continew-plugin-schedule</artifactId>
         </dependency>
 
+        <!-- 代码生成器插件 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>continew-plugin-generator</artifactId>
+        </dependency>
+
         <!-- 木兰低空平台业务模块 -->
         <dependency>
             <groupId>${project.groupId}</groupId>
@@ -71,16 +77,10 @@
             </exclusions>
         </dependency>
 
-        <!-- Micrometer Tracing Brave 桥接实现（Boot 4 的 spring-boot-micrometer-tracing-brave 只提供自动装配，桥接实现不再传递引入，版本由 Spring Boot BOM 管理） -->
+        <!-- Liquibase（用于管理数据库版本，跟踪、管理和应用数据库变化） -->
         <dependency>
-            <groupId>io.micrometer</groupId>
-            <artifactId>micrometer-tracing-bridge-brave</artifactId>
-        </dependency>
-
-        <!-- Liquibase（用于管理数据库版本，跟踪、管理和应用数据库变化；Boot 4 起自动配置拆分至独立模块，starter 负责引入 liquibase-core 与自动配置） -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-liquibase</artifactId>
+            <groupId>org.liquibase</groupId>
+            <artifactId>liquibase-core</artifactId>
         </dependency>
 
         <dependency>
@@ -112,36 +112,17 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- 本模块的纯单元测试（拦截器线程本地清理、在线用户）需在 CI 中实际运行；
+                 Spring 上下文测试（ContiNewAdminApplicationTests）依赖 MySQL/Redis，继续排除 -->
             <plugin>
-                <groupId>org.jacoco</groupId>
-                <artifactId>jacoco-maven-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <id>jacoco-check</id>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <rule>
-                                    <element>BUNDLE</element>
-                                    <limits>
-                                        <limit>
-                                            <counter>LINE</counter>
-                                            <value>COVEREDRATIO</value>
-                                            <minimum>0.1603</minimum>
-                                        </limit>
-                                        <limit>
-                                            <counter>BRANCH</counter>
-                                            <value>COVEREDRATIO</value>
-                                            <minimum>0.1838</minimum>
-                                        </limit>
-                                    </limits>
-                                </rule>
-                            </rules>
-                        </configuration>
-                    </execution>
-                </executions>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <skip>false</skip>
+                    <excludes>
+                        <exclude>**/ContiNewAdminApplicationTests.java</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
         </plugins>
     </build>

@@ -13,7 +13,7 @@
     <parent>
         <groupId>top.continew.starter</groupId>
         <artifactId>continew-starter</artifactId>
-        <version>3.0.0</version>
+        <version>2.17.0</version>
     </parent>
 
     <groupId>top.continew.admin</groupId>
@@ -30,14 +30,15 @@
         <module>continew-system</module>
         <module>continew-plugin</module>
         <module>continew-common</module>
+        <module>continew-extension</module>
         <module>mulan-modules</module>
-        <!-- 集中测试模块依赖所有被测模块，须最后构建 -->
-        <module>continew-tests</module>
     </modules>
 
     <properties>
         <!-- 项目版本号 -->
-        <revision>5.0.0-SNAPSHOT</revision>
+        <revision>4.2.0</revision>
+        <!-- 升级 Lombok 以支持 Zulu JDK 25 注解处理 -->
+        <lombok.version>1.18.42</lombok.version>
     </properties>
 
     <!-- 全局依赖版本管理 -->
@@ -64,13 +65,6 @@
                 <version>${revision}</version>
             </dependency>
 
-            <!-- 集中测试模块（存放不适合放入单个被测模块的测试类，不对外发布） -->
-            <dependency>
-                <groupId>${project.groupId}</groupId>
-                <artifactId>continew-tests</artifactId>
-                <version>${revision}</version>
-            </dependency>
-
             <!-- 能力开放插件（后续会改造为独立插件） -->
             <dependency>
                 <groupId>${project.groupId}</groupId>
@@ -92,59 +86,33 @@
                 <version>${revision}</version>
             </dependency>
 
-            <!-- 木兰低空平台 - 资源台账模块 -->
+            <!-- 代码生成器插件（后续会改造为独立插件） -->
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>continew-plugin-generator</artifactId>
+                <version>${revision}</version>
+            </dependency>
+
+            <!-- 木兰低空平台业务模块 -->
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>mulan-asset</artifactId>
                 <version>${revision}</version>
             </dependency>
-
-            <!-- 木兰低空平台 - 空域与围栏监管模块 -->
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>mulan-airspace</artifactId>
                 <version>${revision}</version>
             </dependency>
-
-            <!-- 木兰低空平台 - 任务工单与架次模块 -->
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>mulan-task</artifactId>
                 <version>${revision}</version>
             </dependency>
-
-            <!-- 木兰低空平台 - 物联接入与流媒体模块 -->
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>mulan-iot</artifactId>
                 <version>${revision}</version>
-            </dependency>
-
-            <!-- REST Assured（L3 API 黑盒测试 HTTP 客户端，continew-server 以 test scope 引入） -->
-            <!-- 版本暂由本项目管理，待 Starter 统一管理后移除 -->
-            <dependency>
-                <groupId>io.rest-assured</groupId>
-                <artifactId>rest-assured</artifactId>
-                <version>5.5.6</version>
-            </dependency>
-            <!-- Groovy（仅 rest-assured 5.5.6 的传递依赖） -->
-            <!-- 版本暂由本项目管理：Spring Boot 4.1.1 BOM 强制 Groovy 5.0.8，而 rest-assured 5.5.6 -->
-            <!-- 按官方声明仅支持 Groovy 4.x（parent pom groovy.version=4.0.22，OSGi range [4.0,5.0)）， -->
-            <!-- Groovy 5 运行时下 GET 请求在其 Groovy 分发层触发 NPE，待 Starter 统一管理后移除 -->
-            <dependency>
-                <groupId>org.apache.groovy</groupId>
-                <artifactId>groovy</artifactId>
-                <version>4.0.22</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.groovy</groupId>
-                <artifactId>groovy-xml</artifactId>
-                <version>4.0.22</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.groovy</groupId>
-                <artifactId>groovy-json</artifactId>
-                <version>4.0.22</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -172,13 +140,27 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
                     <compilerArgument>-parameters</compilerArgument>
-                    <!-- JDK 23 起 javac 默认不再执行仅存在于 classpath 的注解处理器（Lombok），
-                         构建基线 JDK 25 下需显式开启，否则所有 Lombok 生成的成员都会报 cannot find symbol -->
-                    <proc>full</proc>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
-            <!-- 单元测试统一由默认 surefire 配置执行；上下文加载测试依赖 Testcontainers 容器，
-                 无 Docker 环境经 @Testcontainers(disabledWithoutDocker) 自动跳过 -->
+            <!-- 单元测试相关插件 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <!-- 上下文加载测试依赖 MySQL/Redis 等基础设施，本地与 CI 无法常驻，
+                             待引入 Testcontainers 后随集成测试一并启用 -->
+                        <exclude>**/ContiNewAdminApplicationTests.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
             <!-- 构建环境与依赖卫生检查插件（validate 阶段门禁） -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -291,29 +273,6 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- 单元测试覆盖率采集：置于顶层构建，使常规 verify 也生成 jacoco.xml，
-                 供 Sonar 分析与各模块 jacoco:check 门禁共用（版本暂由本项目管理，
-                 待 Starter 父 POM 统一管理 jacoco-maven-plugin 后移除显式版本） -->
-            <plugin>
-                <groupId>org.jacoco</groupId>
-                <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.13</version>
-                <executions>
-                    <execution>
-                        <id>jacoco-prepare-agent</id>
-                        <goals>
-                            <goal>prepare-agent</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <id>jacoco-report</id>
-                        <phase>test</phase>
-                        <goals>
-                            <goal>report</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
             <!-- 统一版本号插件 -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
@@ -385,25 +344,40 @@
                 <sonar.exclusions>**/src/main/resources/db/changelog/**/*.sql</sonar.exclusions>
                 <!-- S3252：项目统一使用 Hutool 门面类 StrUtil/ValidationUtils 调用静态方法，其父类
                      CharSequenceUtil/Validator 属实现细节，经门面访问是 Hutool 官方推荐用法，故关闭该规则。 -->
-                <sonar.issue.ignore.multicriteria>S3252,S2068-regex,S1135-regex,S110-hierarchy</sonar.issue.ignore.multicriteria>
+                <sonar.issue.ignore.multicriteria>S3252,S2068-regex</sonar.issue.ignore.multicriteria>
                 <sonar.issue.ignore.multicriteria.S3252.ruleKey>java:S3252</sonar.issue.ignore.multicriteria.S3252.ruleKey>
                 <sonar.issue.ignore.multicriteria.S3252.resourceKey>**/*</sonar.issue.ignore.multicriteria.S3252.resourceKey>
                 <!-- S2068：RegexConstants 中的 PASSWORD 是密码强度校验正则常量，并非硬编码凭据，属误报。 -->
                 <sonar.issue.ignore.multicriteria.S2068-regex.ruleKey>java:S2068</sonar.issue.ignore.multicriteria.S2068-regex.ruleKey>
                 <sonar.issue.ignore.multicriteria.S2068-regex.resourceKey>**/constant/RegexConstants.java</sonar.issue.ignore.multicriteria.S2068-regex.resourceKey>
-                <!-- S1135：开发期任务标记注释不作为扫描阻断项。 -->
-                <sonar.issue.ignore.multicriteria.S1135-regex.ruleKey>java:S1135</sonar.issue.ignore.multicriteria.S1135-regex.ruleKey>
-                <sonar.issue.ignore.multicriteria.S1135-regex.resourceKey>**/*</sonar.issue.ignore.multicriteria.S1135-regex.resourceKey>
-                <!-- S110：PasswordExpiredException 继承 Starter 的 BusinessException，异常基类链
-                     （BaseException → BusinessException）由底座定义，业务异常语义要求沿用，无法精简层级。 -->
-                <sonar.issue.ignore.multicriteria.S110-hierarchy.ruleKey>java:S110</sonar.issue.ignore.multicriteria.S110-hierarchy.ruleKey>
-                <sonar.issue.ignore.multicriteria.S110-hierarchy.resourceKey>**/exception/PasswordExpiredException.java</sonar.issue.ignore.multicriteria.S110-hierarchy.resourceKey>
             </properties>
             <activation>
                 <activeByDefault>false</activeByDefault>
             </activation>
             <build>
                 <plugins>
+                    <!-- 单元测试覆盖率采集（为 Sonar 分析提供覆盖率数据；版本暂由本项目管理，
+                         待 Starter 父 POM 统一管理 jacoco-maven-plugin 后移除显式版本） -->
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <version>0.8.13</version>
+                        <executions>
+                            <execution>
+                                <id>jacoco-prepare-agent</id>
+                                <goals>
+                                    <goal>prepare-agent</goal>
+                                </goals>
+                            </execution>
+                            <execution>
+                                <id>jacoco-report</id>
+                                <phase>test</phase>
+                                <goals>
+                                    <goal>report</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
                     <plugin>
                         <groupId>org.sonarsource.scanner.maven</groupId>
                         <artifactId>sonar-maven-plugin</artifactId>

@@ -43,11 +43,11 @@ public class FileStorageConfigLoader implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        List<StorageDO> storages = storageService.lambdaQuery()
+        List<StorageDO> list = storageService.lambdaQuery()
             .eq(StorageDO::getStatus, DisEnableStatusEnum.ENABLE).list();
-        if (CollUtil.isEmpty(storages)) {
+        if (CollUtil.isEmpty(list)) {
             return;
         }
-        storages.forEach(storageService::load);
+        list.forEach(storageService::load);
     }
 }

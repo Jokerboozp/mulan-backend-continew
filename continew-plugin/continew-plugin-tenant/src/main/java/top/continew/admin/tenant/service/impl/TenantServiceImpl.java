@@ -18,10 +18,9 @@ package top.continew.admin.tenant.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import com.alicp.jetcache.anno.Cached;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import me.ahoo.cosid.provider.IdGeneratorProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,9 +33,7 @@ import top.continew.admin.common.constant.CacheConstants;
 import top.continew.admin.common.constant.GlobalConstants;
 import top.continew.admin.common.enums.DisEnableStatusEnum;
 import top.continew.admin.common.enums.RoleCodeEnum;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.common.model.dto.TenantDTO;
-import top.continew.admin.common.util.TransactionUtils;
 import top.continew.admin.tenant.constant.TenantCacheConstants;
 import top.continew.admin.tenant.constant.TenantConstants;
 import top.continew.admin.tenant.mapper.TenantMapper;
@@ -45,23 +42,19 @@ import top.continew.admin.tenant.model.query.TenantQuery;
 import top.continew.admin.tenant.model.req.TenantReq;
 import top.continew.admin.tenant.model.resp.TenantDetailResp;
 import top.continew.admin.tenant.model.resp.TenantResp;
-import top.continew.admin.tenant.service.PackageMenuService;
 import top.continew.admin.tenant.service.PackageService;
 import top.continew.admin.tenant.service.TenantService;
 import top.continew.starter.auth.refresh.token.api.AuthPolicyWriteLocked;
 import top.continew.starter.auth.refresh.token.support.TenantArgumentPolicyLockTargetResolver;
-import top.continew.starter.cache.multicache.util.CacheUtils;
 import top.continew.starter.cache.redisson.util.RedisUtils;
 import top.continew.starter.core.constant.StringConstants;
+import top.continew.starter.core.util.validation.CheckUtils;
 import top.continew.starter.extension.tenant.util.TenantUtils;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.function.Supplier;
 
 /**
  * 租户业务实现
@@ -70,7 +63,6 @@ import java.util.function.Supplier;
  * @author Charles7c
  * @since 3.4.1
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TenantServiceImpl extends
@@ -81,7 +73,6 @@ public class TenantServiceImpl extends
         SpringUtil.getBeansOfType(TenantDataApi.class);
     private final TenantExtensionProperties tenantExtensionProperties;
     private final PackageService packageService;
-    private final PackageMenuService packageMenuService;
     private final IdGeneratorProvider idGeneratorProvider;
     private final RoleMenuApi roleMenuApi;
     private final RoleApi roleApi;
@@ -104,32 +95,17 @@ public class TenantServiceImpl extends
         return id;
     }
 
-    // 套餐清理与租户更新需在同一事务提交，直接调用以复用当前事务
-    @SuppressWarnings("java:S6809")
     @Override
     @Transactional(rollbackFor = Exception.class)
     @AuthPolicyWriteLocked(TenantArgumentPolicyLockTargetResolver.class)
     public void update(TenantReq req, Long id) {
-        TenantDO tenant = super.getById(id);
-        Long oldPackageId = tenant == null ? null : tenant.getPackageId();
         super.update(req, id);
-        if (Objects.equals(oldPackageId, req.getPackageId())
-            || Objects.equals(id, tenantExtensionProperties.getDefaultTenantId())) {
-            return;
-        }
-        // 套餐是租户服务端菜单上限，变更后须立即收敛角色菜单，不能把越界授权拖到下次启动清理
-        List<Long> packageMenuIds = packageMenuService.listMenuIdsByPackageId(req.getPackageId());
-        this.cleanupOverPackageRoleMenus(id, packageMenuIds);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @AuthPolicyWriteLocked(TenantArgumentPolicyLockTargetResolver.class)
     public void delete(List<Long> ids) {
-        // 默认租户承载平台内置用户与角色等种子数据，清除后平台侧失去管理入口
-        Long defaultTenantId = tenantExtensionProperties.getDefaultTenantId();
-        AdminMessages.check(defaultTenantId != null && CollUtil.isNotEmpty(ids)
-            && ids.contains(defaultTenantId), "tenant.account.defaultDelete");
         super.delete(ids);
     }
 
@@ -139,17 +115,15 @@ public class TenantServiceImpl extends
         this.checkDomainRepeat(req.getDomain(), id);
         TenantDO tenant = super.getById(id);
         // 变更套餐
-        if (!Objects.equals(tenant.getPackageId(), req.getPackageId())) {
+        if (!tenant.getPackageId().equals(req.getPackageId())) {
             packageService.checkStatus(req.getPackageId());
         }
     }
 
     @Override
     public void afterUpdate(TenantReq req, TenantDO entity) {
-        // 租户域名/编码可变更，需同时清 L2 与各节点 L1，否则旧域名会继续解析到本租户
         RedisUtils
             .deleteByPattern(TenantCacheConstants.TENANT_KEY_PREFIX + StringConstants.ASTERISK);
-        CacheUtils.evictAll(TenantCacheConstants.TENANT_KEY_PREFIX);
         this.invalidateSessions(entity.getId());
     }
 
@@ -163,55 +137,30 @@ public class TenantServiceImpl extends
 
     @Override
     public void afterDelete(List<Long> ids) {
-        // 租户详情（TENANT:{id}）由 RedisUtils 直接写入，租户 ID 缓存则由多级缓存托管，两者需一并清理
         RedisUtils
             .deleteByPattern(TenantCacheConstants.TENANT_KEY_PREFIX + StringConstants.ASTERISK);
-        CacheUtils.evictAll(TenantCacheConstants.TENANT_KEY_PREFIX);
     }
 
     @Override
+    @Cached(name = TenantCacheConstants.TENANT_KEY_PREFIX, key = "#domain")
     public Long getIdByDomain(String domain) {
-        return this.getCachedId(domain, () -> baseMapper.lambdaQuery()
+        return baseMapper.lambdaQuery()
             .select(TenantDO::getId)
             .eq(TenantDO::getDomain, domain)
             .oneOpt()
             .map(TenantDO::getId)
-            .orElse(null));
+            .orElse(null);
     }
 
     @Override
+    @Cached(name = TenantCacheConstants.TENANT_KEY_PREFIX, key = "#code")
     public Long getIdByCode(String code) {
-        return this.getCachedId(code, () -> baseMapper.lambdaQuery()
+        return baseMapper.lambdaQuery()
             .select(TenantDO::getId)
             .eq(TenantDO::getCode, code)
             .oneOpt()
             .map(TenantDO::getId)
-            .orElse(null));
-    }
-
-    /**
-     * 带多级缓存的租户 ID 查询
-     *
-     * <p>
-     * 查询结果为 null 时不写缓存，与 {@code @Cacheable} 的 unless 语义一致。
-     * </p>
-     *
-     * @param key    缓存键（域名或编码）
-     * @param loader 回源查询
-     * @return 租户 ID（不存在时为 null）
-     */
-    // S4276：loader 需以 null 表示「租户不存在」，无法换成原生 LongSupplier
-    @SuppressWarnings("java:S4276")
-    private Long getCachedId(String key, Supplier<Long> loader) {
-        Long cachedId = CacheUtils.get(TenantCacheConstants.TENANT_KEY_PREFIX, key);
-        if (cachedId != null) {
-            return cachedId;
-        }
-        Long id = loader.get();
-        if (id != null) {
-            CacheUtils.put(TenantCacheConstants.TENANT_KEY_PREFIX, key, id);
-        }
-        return id;
+            .orElse(null);
     }
 
     @Override
@@ -222,12 +171,10 @@ public class TenantServiceImpl extends
             return;
         }
         TenantDO tenant = this.getById(id);
-        AdminMessages.check(tenant == null, "tenant.account.notFound");
-        AdminMessages.check(ObjectUtil.equal(DisEnableStatusEnum.DISABLE, tenant.getStatus()),
-            "tenant.account.disabled");
-        AdminMessages.check(tenant.getExpireTime() != null && tenant.getExpireTime()
-            .isBefore(LocalDateTime.now(GlobalConstants.DEFAULT_ZONE_ID)),
-            "tenant.account.expired");
+        CheckUtils.throwIfNull(tenant, "租户不存在");
+        CheckUtils.throwIfEqual(DisEnableStatusEnum.DISABLE, tenant.getStatus(), "租户已被禁用");
+        CheckUtils.throwIf(tenant.getExpireTime() != null && tenant.getExpireTime()
+            .isBefore(LocalDateTime.now(GlobalConstants.DEFAULT_ZONE_ID)), "租户已过期");
         // 检查套餐
         packageService.checkStatus(tenant.getPackageId());
     }
@@ -235,62 +182,32 @@ public class TenantServiceImpl extends
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateTenantMenu(List<Long> newMenuIds, Long packageId) {
-        List<Long> tenantIds = this.listIdByPackageId(packageId);
-        if (CollUtil.isEmpty(tenantIds)) {
+        List<Long> tenantIdList = this.listIdByPackageId(packageId);
+        if (CollUtil.isEmpty(tenantIdList)) {
             return;
         }
         // 所有租户角色：删除旧菜单
-        tenantIds.forEach(tenantId -> TenantUtils.execute(tenantId, () -> {
-            Set<Long> affectedRoleIds = roleMenuApi.listRoleIdByNotInMenuIds(newMenuIds);
+        tenantIdList.forEach(tenantId -> TenantUtils.execute(tenantId, () -> {
             // 删除旧菜单
             roleMenuApi.deleteByNotInMenuIds(newMenuIds);
-            // 复用事务提交后刷新，避免提交前把未落库的菜单变更写入在线会话
-            TransactionUtils.afterCommit(() -> TenantUtils.execute(tenantId,
-                () -> affectedRoleIds.forEach(roleApi::updateUserContext)));
+            // 更新在线用户上下文
+            Set<Long> roleIdSet = roleMenuApi.listRoleIdByNotInMenuIds(newMenuIds);
+            roleIdSet.forEach(roleApi::updateUserContext);
         }));
         // 租户管理员：新增菜单
-        tenantIds.forEach(tenantId -> TenantUtils.execute(tenantId, () -> {
+        tenantIdList.forEach(tenantId -> TenantUtils.execute(tenantId, () -> {
             Long roleId = roleApi.getIdByCode(RoleCodeEnum.TENANT_ADMIN.getCode());
-            if (roleId == null) {
-                return;
-            }
             roleMenuApi.add(newMenuIds, roleId);
-            TransactionUtils.afterCommit(() -> TenantUtils.execute(tenantId,
-                () -> roleApi.updateUserContext(roleId)));
+            // 更新在线用户上下文
+            roleApi.updateUserContext(roleId);
         }));
         // 删除缓存
-        CacheUtils.evictAll(CacheConstants.ROLE_MENU_KEY_PREFIX);
+        RedisUtils.deleteByPattern(CacheConstants.ROLE_MENU_KEY_PREFIX + StringConstants.ASTERISK);
     }
 
     @Override
     public void invalidateSessionsByPackageId(Long packageId) {
         this.listIdByPackageId(packageId).forEach(this::invalidateSessions);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void cleanupOverPackageRoleMenus(Long tenantId, List<Long> packageMenuIds) {
-        TenantUtils.execute(tenantId, () -> {
-            Set<Long> affectedRoleIds = new HashSet<>(roleMenuApi
-                .deleteOverPackageMenusForNonSystemRoles(packageMenuIds));
-            // 菜单上限以租户管理员角色为真值，启动时同步收敛该角色，避免内置角色越界反向放大套餐
-            Long tenantAdminRoleId = roleApi.getIdByCode(RoleCodeEnum.TENANT_ADMIN.getCode());
-            if (tenantAdminRoleId != null && roleMenuApi.add(packageMenuIds, tenantAdminRoleId)) {
-                affectedRoleIds.add(tenantAdminRoleId);
-            }
-            if (CollUtil.isEmpty(affectedRoleIds)) {
-                return;
-            }
-            // 越界授权已撤销，提交后刷新受影响角色上下文，避免旧令牌携带超额权限继续访问
-            TransactionUtils.afterCommit(() -> TenantUtils.execute(tenantId, () -> {
-                affectedRoleIds.forEach(roleApi::updateUserContext);
-                CacheUtils.evictAll(CacheConstants.ROLE_MENU_KEY_PREFIX);
-            }));
-            // 会话失效须在当前事务内注册，由会话组件自行挂载提交后回调；在提交后回调中再注册会因同步已清理而不执行
-            tenantDataApiMap.forEach((key, value) -> value.invalidateSessions());
-            log.warn("租户 [{}] 收敛租户管理员角色并清理非内置角色超套餐菜单授权：受影响角色 {}，已强制失效该租户会话",
-                tenantId, affectedRoleIds);
-        });
     }
 
     @Override
@@ -305,10 +222,10 @@ public class TenantServiceImpl extends
      * @param id   ID
      */
     private void checkNameRepeat(String name, Long id) {
-        AdminMessages.check(baseMapper.lambdaQuery()
+        CheckUtils.throwIf(baseMapper.lambdaQuery()
             .eq(TenantDO::getName, name)
             .ne(id != null, TenantDO::getId, id)
-            .exists(), "tenant.account.nameDuplicate", name);
+            .exists(), "名称为 [{}] 的租户已存在", name);
     }
 
     /**
@@ -318,10 +235,10 @@ public class TenantServiceImpl extends
      * @param id     ID
      */
     private void checkDomainRepeat(String domain, Long id) {
-        AdminMessages.check(baseMapper.lambdaQuery()
+        CheckUtils.throwIf(baseMapper.lambdaQuery()
             .eq(TenantDO::getDomain, domain)
             .ne(id != null, TenantDO::getId, id)
-            .exists(), "tenant.account.domainDuplicate", domain);
+            .exists(), "域名为 [{}] 的租户已存在", domain);
     }
 
     /**

@@ -40,6 +40,6 @@ public class UserPasswordResetReq implements Serializable {
      * 新密码
      */
     @Schema(description = "新密码", example = "RSA 公钥加密的新密码")
-    @NotBlank(message = "{validation.user.newPassword.required}")
+    @NotBlank(message = "新密码不能为空")
     private String newPassword;
 }

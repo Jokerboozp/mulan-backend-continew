@@ -37,15 +37,10 @@ import top.continew.admin.system.model.query.RoleQuery;
 import top.continew.admin.system.model.query.RoleUserQuery;
 import top.continew.admin.system.model.req.RolePermissionUpdateReq;
 import top.continew.admin.system.model.req.RoleReq;
-import top.continew.admin.system.model.req.data.RoleDataPermissionReq;
-import top.continew.admin.system.model.resp.DeptResp;
-import top.continew.admin.system.model.resp.data.RoleDataPermissionResp;
 import top.continew.admin.system.model.resp.role.RoleDetailResp;
 import top.continew.admin.system.model.resp.role.RolePermissionResp;
 import top.continew.admin.system.model.resp.role.RoleResp;
 import top.continew.admin.system.model.resp.role.RoleUserResp;
-import top.continew.admin.system.service.DataRuleService;
-import top.continew.admin.system.service.DeptService;
 import top.continew.admin.system.service.MenuService;
 import top.continew.admin.system.service.RoleService;
 import top.continew.admin.system.service.UserRoleService;
@@ -76,39 +71,13 @@ public class RoleController
 
     private final UserRoleService userRoleService;
     private final MenuService menuService;
-    private final DataRuleService dataRuleService;
-    private final DeptService deptService;
-
-    @Operation(summary = "查询角色数据权限部门树", description = "查询角色数据权限配置可选的当前租户部门树")
-    @SaCheckPermission("system:role:dataPermission")
-    @GetMapping("/dept/tree")
-    public List<DeptResp> listDeptTree() {
-        return deptService.listTenantDeptTree();
-    }
-
-    @Operation(summary = "查询数据权限", description = "查询角色数据权限")
-    @Parameter(name = "id", description = "ID", example = "1", in = ParameterIn.PATH)
-    @SaCheckPermission("system:role:dataPermission")
-    @GetMapping("/{id}/dataPermission")
-    public RoleDataPermissionResp getDataPermission(@PathVariable("id") Long id) {
-        return dataRuleService.getRolePermission(id);
-    }
-
-    @Operation(summary = "修改数据权限", description = "修改角色数据范围、数据规则和字段权限")
-    @Parameter(name = "id", description = "ID", example = "1", in = ParameterIn.PATH)
-    @SaCheckPermission("system:role:dataPermission")
-    @PutMapping("/{id}/dataPermission")
-    public void updateDataPermission(@PathVariable("id") Long id,
-        @RequestBody @Valid RoleDataPermissionReq req) {
-        dataRuleService.updateRolePermission(id, req);
-    }
 
     @Operation(summary = "查询角色权限树列表", description = "查询角色权限树列表")
     @SaCheckPermission("system:role:updatePermission")
     @GetMapping("/permission/tree")
     public List<RolePermissionResp> listPermissionTree() {
-        List<Tree<Long>> permissionTrees = menuService.tree(null, null, false);
-        return BeanUtil.copyToList(permissionTrees, RolePermissionResp.class);
+        List<Tree<Long>> treeList = menuService.tree(null, null, false);
+        return BeanUtil.copyToList(treeList, RolePermissionResp.class);
     }
 
     @Operation(summary = "修改权限", description = "修改角色的功能权限")
@@ -134,7 +103,7 @@ public class RoleController
     @SaCheckPermission("system:role:assign")
     @PostMapping("/{id}/user")
     public void assignToUsers(@PathVariable("id") Long id,
-        @RequestBody @NotEmpty(message = "{validation.user.ids.required}") List<Long> userIds) {
+        @RequestBody @NotEmpty(message = "用户ID列表不能为空") List<Long> userIds) {
         baseService.assignToUsers(id, userIds);
     }
 
@@ -142,7 +111,7 @@ public class RoleController
     @SaCheckPermission("system:role:unassign")
     @DeleteMapping("/user")
     public void unassignFromUsers(
-        @RequestBody @NotEmpty(message = "{validation.users.required}") List<Long> userRoleIds) {
+        @RequestBody @NotEmpty(message = "用户列表不能为空") List<Long> userRoleIds) {
         userRoleService.deleteByIds(userRoleIds);
     }
 
@@ -151,6 +120,6 @@ public class RoleController
     @SaCheckPermission("system:role:list")
     @GetMapping("/{id}/user/id")
     public List<Long> listUserId(@PathVariable("id") Long id) {
-        return userRoleService.listScopedUserIdByRoleId(id);
+        return userRoleService.listUserIdByRoleId(id);
     }
 }

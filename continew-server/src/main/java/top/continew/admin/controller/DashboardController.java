@@ -16,24 +16,26 @@
 
 package top.continew.admin.controller;
 
+import com.alicp.jetcache.anno.CachePenetrationProtect;
+import com.alicp.jetcache.anno.CacheRefresh;
+import com.alicp.jetcache.anno.CacheType;
+import com.alicp.jetcache.anno.Cached;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import top.continew.admin.common.constant.CacheConstants;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.model.resp.dashboard.DashboardAccessTrendResp;
 import top.continew.admin.system.model.resp.dashboard.DashboardChartCommonResp;
 import top.continew.admin.system.model.resp.dashboard.DashboardNoticeResp;
 import top.continew.admin.system.model.resp.dashboard.DashboardOverviewCommonResp;
 import top.continew.admin.system.service.DashboardService;
-import top.continew.starter.cache.multicache.annotation.MultiCacheRefresh;
+import top.continew.starter.core.util.validation.ValidationUtils;
 import top.continew.starter.log.annotation.Log;
 
 import java.io.IOException;
@@ -74,8 +76,10 @@ public class DashboardController {
 
     @Operation(summary = "查询地域分析", description = "查询地域分析")
     @GetMapping("/analysis/geo")
-    @Cacheable(cacheNames = CacheConstants.DASHBOARD_KEY_PREFIX + "GEO", sync = true)
-    @MultiCacheRefresh(refresh = 7200)
+    @CachePenetrationProtect
+    @CacheRefresh(refresh = 7200)
+    @Cached(key = "'GEO'", name = CacheConstants.DASHBOARD_KEY_PREFIX, cacheType = CacheType.BOTH,
+        syncLocal = true)
     public List<DashboardChartCommonResp> getAnalysisGeo() throws IOException {
         return dashboardService.getAnalysisGeo();
     }
@@ -83,41 +87,51 @@ public class DashboardController {
     @Operation(summary = "查询访问趋势信息", description = "查询访问趋势信息")
     @Parameter(name = "days", description = "日期数", example = "30", in = ParameterIn.PATH)
     @GetMapping("/access/trend/{days}")
-    @Cacheable(cacheNames = CacheConstants.DASHBOARD_KEY_PREFIX + "ACCESS_TREND", sync = true)
-    @MultiCacheRefresh(refresh = 7200)
+    @CachePenetrationProtect
+    @CacheRefresh(refresh = 7200)
+    @Cached(key = "#days", name = CacheConstants.DASHBOARD_KEY_PREFIX, cacheType = CacheType.BOTH,
+        syncLocal = true)
     public List<DashboardAccessTrendResp> listAccessTrend(@PathVariable Integer days) {
-        AdminMessages.reject(7 != days && 30 != days, "system.dashboard.trendRange");
+        ValidationUtils.throwIf(7 != days && 30 != days, "仅支持查询近 7/30 天访问趋势信息");
         return dashboardService.listAccessTrend(days);
     }
 
     @Operation(summary = "查询访问时段分析", description = "查询访问时段分析")
     @GetMapping("/analysis/timeslot")
-    @Cacheable(cacheNames = CacheConstants.DASHBOARD_KEY_PREFIX + "TIMESLOT", sync = true)
-    @MultiCacheRefresh(refresh = 7200)
+    @CachePenetrationProtect
+    @CacheRefresh(refresh = 7200)
+    @Cached(key = "'TIMESLOT'", name = CacheConstants.DASHBOARD_KEY_PREFIX,
+        cacheType = CacheType.BOTH, syncLocal = true)
     public List<DashboardChartCommonResp> getAnalysisTimeslot() {
         return dashboardService.getAnalysisTimeslot();
     }
 
     @Operation(summary = "查询模块分析", description = "查询模块分析")
     @GetMapping("/analysis/module")
-    @Cacheable(cacheNames = CacheConstants.DASHBOARD_KEY_PREFIX + "MODULE", sync = true)
-    @MultiCacheRefresh(refresh = 7200)
+    @CachePenetrationProtect
+    @CacheRefresh(refresh = 7200)
+    @Cached(key = "'MODULE'", name = CacheConstants.DASHBOARD_KEY_PREFIX,
+        cacheType = CacheType.BOTH, syncLocal = true)
     public List<DashboardChartCommonResp> getAnalysisModule() {
         return dashboardService.getAnalysisModule();
     }
 
     @Operation(summary = "查询终端分析", description = "查询终端分析")
     @GetMapping("/analysis/os")
-    @Cacheable(cacheNames = CacheConstants.DASHBOARD_KEY_PREFIX + "OS", sync = true)
-    @MultiCacheRefresh(refresh = 7200)
+    @CachePenetrationProtect
+    @CacheRefresh(refresh = 7200)
+    @Cached(key = "'OS'", name = CacheConstants.DASHBOARD_KEY_PREFIX, cacheType = CacheType.BOTH,
+        syncLocal = true)
     public List<DashboardChartCommonResp> getAnalysisOs() {
         return dashboardService.getAnalysisOs();
     }
 
     @Operation(summary = "查询浏览器分析", description = "查询浏览器分析")
     @GetMapping("/analysis/browser")
-    @Cacheable(cacheNames = CacheConstants.DASHBOARD_KEY_PREFIX + "BROWSER", sync = true)
-    @MultiCacheRefresh(refresh = 7200)
+    @CachePenetrationProtect
+    @CacheRefresh(refresh = 7200)
+    @Cached(key = "'BROWSER'", name = CacheConstants.DASHBOARD_KEY_PREFIX,
+        cacheType = CacheType.BOTH, syncLocal = true)
     public List<DashboardChartCommonResp> getAnalysisBrowser() {
         return dashboardService.getAnalysisBrowser();
     }

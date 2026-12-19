@@ -30,7 +30,7 @@ public class MultipartUploadConstants {
      * <p>
      * 用于存储文件MD5到uploadId的映射关系，实现基于MD5的双列Map结构。
      * 键格式：multipart:md5_to_upload:{md5}
-     * 值格式：Hash结构，仅含uploadId
+     * 值格式：Hash结构，包含uploadId和fileInfo
      * </p>
      */
     public static final String MD5_TO_UPLOAD_ID_PREFIX = "multipart:md5_to_upload:";
@@ -74,16 +74,6 @@ public class MultipartUploadConstants {
      * </p>
      */
     public static final String MULTIPART_EXPIRE_PREFIX = "multipart:expire:";
-
-    /**
-     * 分片会话归属前缀
-     * <p>
-     * 用于存储分片上传会话所属的租户与用户标识。
-     * 键格式：multipart:owner:{uploadId}
-     * 值格式：{tenantId}:{userId}
-     * </p>
-     */
-    public static final String MULTIPART_OWNER_PREFIX = "multipart:owner:";
 
     /**
      * 默认过期时间（小时）

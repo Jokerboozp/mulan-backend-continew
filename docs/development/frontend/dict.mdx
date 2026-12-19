@@ -1,95 +1,97 @@
 ---
 title: 字典使用
-description: 讲解字典数据的后端缓存机制、前端查询键组织与 DictLabelBadge 的颜色渲染映射。
+description: 讲解字典数据在后端的存储与缓存机制，以及前端 useDict hook 的加载、缓存与渲染方式。
 ---
 
-状态、类型这类固定取值集合，数据库存值（如 `1`），页面显示文案（如「启用」），靠字典把两者对上。ContiNew Admin 的字典分两类：数据库字典在「字典管理」页面维护，枚举字典由后端 Java 枚举自动生成，两类走同一个查询接口，前端用同一套查询键消费。
+字典解决「状态、类型这类固定取值集合」的展示问题：数据库存值（如 `1`），页面显示文案（如「启用」）。ContiNew Admin 的字典分两类，数据库字典在「字典管理」页面维护，枚举字典由后端 Java 枚举自动生成，两类走同一个查询接口，前端用同一个 hook 消费。
 
 ## 后端机制
 
-数据落在两张表：`sys_dict` 保存编码 `code`，`sys_dict_item` 保存主标签 `label`、英文标签 `label_en`、值 `value` 和颜色 `color`。
+数据落在两张表：`sys_dict`（字典定义，含编码 `code`）和 `sys_dict_item`（字典项，含 `label`/`value`/`color`）。
 
-业务查询走 `GET /system/common/dict/{code}`（`CommonController.listDict`），返回 `LabelValueResp` 数组。自 5.0.0 起，`DictItemServiceImpl.listByDictCode` 在返回前按本次语言选择 `label`，不改变 `value` 的类型、顺序或 `extra` 颜色。
+业务查询走 `GET /system/common/dict/{code}`（`CommonController`），返回 `[{ label, value, extra }]` 结构的列表，`extra` 是字典项颜色，用于标签渲染。这个接口有两级加速。
 
-- **枚举字典优先**：启动时扫描 `BaseEnum`，按类名生成编码（如 `NoticeStatusEnum` → `notice_status_enum`）。命中时按请求语言渲染常量描述，不查库。
-- **数据库字典按编码缓存双语原值**：`DictItemCache` 从 Redisson 的本地视图取启用项，热命中不加锁，也不访问 Redis 或数据库。本地未命中时，读取 Redis、回源数据库和回填都在字典专用的跨实例锁内；提交后失效使用同一把锁。这样较早读到的标签不能在失效后重新填入缓存。事务内的读取走当前数据库快照，不回填。
+- **枚举字典优先**：`DictItemServiceImpl` 启动时扫描实现了 `BaseEnum` 的枚举类，按「类名转下划线小写」生成字典编码（如 `NoticeStatusEnum` → `notice_status_enum`），缓存进内存 Map。查询时先查这个 Map，命中就不查数据库。
+- **数据库字典走 JetCache**：`DictItemMapper.listByDictCode` 上有 `@Cached(key = "#dictCode", name = "DICT:")` 注解，查询结果进 Redis 二级缓存。
 
-字典项增删改在提交后失效缓存。如果此时 Redis 操作失败，数据库写入仍然成功，不要重复提交。写入节点会记录「字典写入已提交，缓存失效待重试」，在补偿期间直接查库，每 30 秒尝试清除数据库字典缓存。已经在等待回填锁的读取也会在获锁时复核这个标记，不会把失效失败的记录重新发布。其他节点在失效通知到达前仍可能读到旧值。日志出现「字典缓存补失效已完成」后恢复正常缓存读取。
-
-需要重读某个数据库字典时可调 `DELETE /system/dict/cache/{code}`（`system:dict:clearCache`）。这项显式操作失败会直接报错，待 Redis 恢复后可重试。清数据库字典缓存不影响枚举。
+字典项增删改时（`DictItemServiceImpl.beforeCreate` / `beforeUpdate` 等）按 `DICT:*` 模式清缓存。改了枚举类或者想强制刷新某个字典，可以调 `DELETE /system/dict/cache/{code}`（需要 `system:dict:clearCache` 权限）。
 
 <Callout type="info">
 数据库字典与枚举字典编码冲突时枚举优先。自定义枚举想暴露成字典，实现 `BaseEnum` 接口即可，启动时自动注册，编码规则是类名转下划线小写。
 </Callout>
 
-## 前端消费
+## 前端 useDict hook
 
-`listDict(code, locale, signal)` 在 `src/lib/api/common.ts`。把显示语言同时传给查询键和请求：同一编码的中文和英文响应互不覆盖，切换时组件订阅到另一条查询。下面的 Hook 可以直接用于已配置 TanStack Query 的页面：
+页面消费字典统一用 `useDict`（`src/hooks/app/useDict.ts`），传编码返回响应式字典项数组。
 
-```tsx
-import { useQuery } from '@tanstack/react-query'
-import { listDict } from '@/lib/api/common'
-import { useI18n } from '@/lib/i18n'
-import { dictKeys } from '@/lib/query-keys'
+```vue
+<script setup lang="ts">
+import { useDict } from '@/hooks/app'
 
-export function useNoticeTypes() {
-  const { locale } = useI18n()
-  return useQuery({
-    queryKey: dictKeys.code('notice_type', locale),
-    queryFn: ({ signal }) => listDict('notice_type', locale, signal)
-  })
-}
+const { notice_type, notice_status_enum } = useDict('notice_type', 'notice_status_enum')
+</script>
 ```
 
-控件原样显示返回的 `label`，提交 `value`；不要把标签再送进 `t()`。有预设选项的组件可参考 `useDictOptions(code, presets)`，其中 `presets(t)` 在当前语言生成兜底标签。编辑字典项后，用 `dictKeys.items()` 失效管理列表，用 `dictKeys.displays()` 失效所有语言的展示查询。
+返回对象的键与传入的编码一一对应，值是 `Ref<App.DictItem[]>`，初始为空数组，数据到达后自动填充，模板里直接用不用判空。
 
-编辑时从 `/system/dict/item` 或 `/system/dict/item/{id}` 读取 `label` 和 `labelEn`；菜单编辑从 `/system/menu/tree` 或 `/system/menu/{id}` 读取 `title` 和 `titleEn`。不要拿选项或 `/auth/user/route` 已翻译的展示值回填主字段。原有 PUT 更新中，省略英文或发 `null` 会保留原译名，主动传空串才清除。
+hook 内部有三级处理（`src/hooks/app/useDict.ts`）。
 
-## 渲染与配色
+1. 先查 Pinia 的 `dict` store，命中缓存直接返回，不发请求；
+2. 未命中则调 `listCommonDict(code)`，拿到数据后写进 store；
+3. 同一编码的并发请求共用一个 Promise（`pendingRequests` Map），一个页面多次 `useDict('xxx')` 不会重复发请求。
 
-带颜色的标签渲染用 `DictLabelBadge`（定义在 `src/routes/(main)/(app)/system/dict/-components/dict-display.tsx:31`），按字典项的 `color` 字段取色。
+`dict` store（`src/stores/modules/dict.ts`）只存内存、不做持久化，刷新页面后重新拉取，保证字典变更能及时生效。
 
-| `color` 取值 | 渲染 |
-|:-------------|:-----|
-| `primary` | 主题色标签（`bg-primary/10 text-primary`） |
-| `success` | 成功色（`--status-success` 变量） |
-| `warning` | 警告色（`--status-warning` 变量） |
-| `error` | 错误色（`--destructive` 变量） |
-| `default` | 中性灰（`bg-muted text-muted-foreground`） |
-| `none` 或未设置 | 不渲染标签，纯文本 |
+## 渲染字典
 
-配色映射到 CSS 设计令牌而非固定色值，所以颜色会跟随主题色与亮暗模式一起变。同一组取值在 `DICT_COLOR_OPTIONS`（字典项表单的选项）与 `DICT_COLOR_DOT_CLASSES`（取色圆点）中复用。
+列表页的枚举列用 `GiCellTag` 按 `extra` 颜色渲染标签，`GiCellTags` 渲染多值。
 
-```tsx
-import { DictLabelBadge } from './dict-display'
-
-// 字典项列：color 存在且能映射时渲染彩色标签，否则纯文本
-{
-    accessorKey: 'label',
-    cell: ({ row }) => <DictLabelBadge label={row.original.label} color={row.original.color} />
-}
+```vue
+<template>
+  <GiTable :columns="columns" :data="dataList">
+    <template #type="{ record }">
+      <GiCellTag :value="record.type" :dict="notice_type" />
+    </template>
+    <template #status="{ record }">
+      <GiCellTag :value="record.status" :dict="notice_status_enum" />
+    </template>
+  </GiTable>
+</template>
 ```
 
-`color` 字段的取值范围就是上表五个色名（`none` 表示显式无色），传入表之外的值同样按纯文本处理，不会报错。
+搜索表单的选项直接把字典数组喂给 `options`。
+
+```ts
+const queryFormColumns: ColumnItem[] = [
+  {
+    type: 'select',
+    label: '分类',
+    field: 'type',
+    props: { options: notice_type, placeholder: '请选择分类' },
+  },
+]
+```
+
+字典项上没有颜色（`extra` 为空）时 `GiCellTag` 渲染纯文本。`extra` 的可选值对应 Arco 标签配色：`primary`（arcoblue）、`success`（green）、`warning`（orangered）、`error`（red）、`default`（gray）。
 
 ## 新增一个数据库字典
 
 <Steps>
   <Step>
-    「系统管理 → 字典管理」新增字典，编码按模块语义命名（如 `goods_type`）。
+    「系统管理 → 字典管理」新增字典，编码按模块语义命名（如 `announce_type`）。
   </Step>
   <Step>
-    在字典详情里维护字典项，填名称、值、颜色（颜色从上表的五个色名里选）。
+    在字典详情里维护字典项，填名称、值、颜色。
   </Step>
   <Step>
-    页面里用 `useDictOptions` 或 `useQuery` + `dictKeys.code` 取用，配 `FilterSelect` 或表单 `options` 渲染；需要彩色标签的场景用 `DictLabelBadge`。
+    页面里 `useDict('announce_type')` 取用，配合 `GiCellTag` 或表单 `options` 渲染。
   </Step>
 </Steps>
 
 ## 相关源码
 
-- [src/lib/api/common.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/api/common.ts)：业务字典查询函数
-- [src/lib/api/dict.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/api/dict.ts)：字典管理页的 CRUD 接口
-- [src/lib/query-keys.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/query-keys.ts)：`dictKeys` 查询键工厂
-- [src/routes/(main)/(app)/system/dict/-components/dict-display.tsx](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/routes/(main)/(app)/system/dict/-components/dict-display.tsx)：`DictLabelBadge` 与配色映射
-- [DictItemServiceImpl.java](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/service/impl/DictItemServiceImpl.java)：枚举字典扫描、数据库字典的多级缓存与缓存清理
+- [src/hooks/app/useDict.ts](https://github.com/continew-org/continew-admin-ui/blob/dev/src/hooks/app/useDict.ts)：前端字典 hook
+- [src/stores/modules/dict.ts](https://github.com/continew-org/continew-admin-ui/blob/dev/src/stores/modules/dict.ts)：字典内存缓存 store
+- [DictItemServiceImpl.java](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/service/impl/DictItemServiceImpl.java)：枚举字典扫描与缓存清理
+- [DictItemMapper.java](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/mapper/DictItemMapper.java)：JetCache 注解的数据库字典查询
+- [src/views/system/notice/index.vue](https://github.com/continew-org/continew-admin-ui/blob/dev/src/views/system/notice/index.vue)：多字典混用的完整页面示例

@@ -32,26 +32,23 @@ import org.springframework.aop.framework.AopProxyUtils;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.AnnotationUtils;
-import top.continew.admin.auth.service.SessionActivityService;
-import top.continew.admin.auth.support.ClientPolicyCache;
 import top.continew.admin.common.config.crud.CrudApiPermissionPrefixCache;
 import top.continew.admin.common.context.UserContext;
 import top.continew.admin.common.context.UserContextHolder;
-import top.continew.admin.common.exception.PasswordExpiredException;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.open.sign.OpenApiSignTemplate;
 import top.continew.starter.auth.refresh.token.api.AccessSessionValidator;
 import top.continew.starter.auth.satoken.autoconfigure.SaTokenExtensionProperties;
 import top.continew.starter.core.constant.StringConstants;
 import top.continew.starter.core.exception.BusinessException;
+import top.continew.starter.core.util.validation.CheckUtils;
 import top.continew.starter.extension.crud.annotation.CrudRequestMapping;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -74,8 +71,6 @@ public class SaTokenConfiguration {
     private final OpenApiSignTemplate signTemplate;
     private final ApplicationContext applicationContext;
     private final AccessSessionValidator accessSessionValidator;
-    private final SessionActivityService sessionActivityService;
-    private final ClientPolicyCache clientPolicyCache;
 
     /**
      * Sa-Token 权限认证配置
@@ -87,89 +82,32 @@ public class SaTokenConfiguration {
 
     /**
      * SaToken 拦截器配置
-     *
-     * @param messages 短路响应消息源
-     * @return 认证拦截器
      */
     @Bean
-    public SaInterceptor saInterceptor(MessageSource messages) {
+    public SaInterceptor saInterceptor() {
         SaSignManager.setSaSignTemplate(signTemplate);
-        return new SaExtensionInterceptor(this::authenticate, accessSessionValidator,
-            sessionActivityService, clientPolicyCache, loginPasswordProperties, messages);
-    }
-
-    /**
-     * 对匹配路径执行认证检查
-     *
-     * @param route 路由匹配对象
-     */
-    private void authenticate(Object route) {
-        SaRouter.match(StringConstants.PATH_PATTERN)
+        return new SaExtensionInterceptor(handle -> SaRouter.match(StringConstants.PATH_PATTERN)
             .notMatch(properties.getSecurity().getExcludes())
-            .check(this::checkAuthentication);
-    }
-
-    /**
-     * 校验签名请求或登录会话，登录会话缺失上下文时失败关闭
-     *
-     * @param route 路由匹配对象
-     */
-    private void checkAuthentication(Object route) {
-        SaRequest saRequest = SaHolder.getRequest();
-        if (hasSign(saRequest)) {
-            checkSign(saRequest);
-            return;
-        }
-        StpUtil.checkLogin();
-        if (SaRouter.isMatchCurrURI(loginPasswordProperties.getExcludes())) {
-            return;
-        }
-        UserContext userContext = UserContextHolder.getContext();
-        if (userContext == null) {
-            UserContextHolder.clearContext();
-            throw AdminMessages.business("system.dataPermission.contextMissing");
-        }
-        if (userContext.isPasswordExpired()) {
-            rejectExpiredPassword();
-        }
-    }
-
-    /**
-     * 判断请求是否携带签名参数
-     *
-     * @param saRequest Sa-Token 请求对象
-     * @return 携带 sign 参数时返回 true
-     */
-    private static boolean hasSign(SaRequest saRequest) {
-        return saRequest.getParamNames().stream().anyMatch(SaSignTemplate.sign::equals);
-    }
-
-    /**
-     * 校验开放接口请求签名
-     *
-     * @param saRequest Sa-Token 请求对象
-     * @throws BusinessException 签名校验失败时抛出
-     */
-    private static void checkSign(SaRequest saRequest) {
-        try {
-            SaSignUtil.checkRequest(saRequest);
-        } catch (Exception e) {
-            throw new BusinessException(e.getMessage(), e);
-        }
-    }
-
-    /**
-     * 密码过期时清理线程本地上下文并中断当前请求。
-     *
-     * <p>{@code preHandle} 抛出异常时 Spring 不会回调该拦截器的 {@code afterCompletion}
-     * （只对已通过 preHandle 的拦截器回调），若不在此清除，上一请求写入的上下文会残留在 Tomcat
-     * 池化线程上被下一请求复用，造成跨用户上下文串用。</p>
-     *
-     * @throws PasswordExpiredException 始终抛出，用于中断请求并让前端跳转改密页
-     */
-    static void rejectExpiredPassword() {
-        UserContextHolder.clearContext();
-        throw new PasswordExpiredException();
+            .check(r -> {
+                // 如果包含 sign，进行 API 接口参数签名验证
+                SaRequest saRequest = SaHolder.getRequest();
+                Collection<String> paramNames = saRequest.getParamNames();
+                if (paramNames.stream().anyMatch(SaSignTemplate.sign::equals)) {
+                    try {
+                        SaSignUtil.checkRequest(saRequest);
+                    } catch (Exception e) {
+                        throw new BusinessException(e.getMessage());
+                    }
+                    return;
+                }
+                // 不包含 sign 参数，进行普通登录验证
+                StpUtil.checkLogin();
+                if (SaRouter.isMatchCurrURI(loginPasswordProperties.getExcludes())) {
+                    return;
+                }
+                UserContext userContext = UserContextHolder.getContext();
+                CheckUtils.throwIf(userContext.isPasswordExpired(), "密码已过期，请修改密码");
+            }), accessSessionValidator);
     }
 
     /**

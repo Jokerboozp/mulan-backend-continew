@@ -17,8 +17,8 @@
 package top.continew.admin.system.util;
 
 import cn.hutool.core.util.StrUtil;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.starter.core.constant.StringConstants;
+import top.continew.starter.core.exception.BadRequestException;
 
 import java.util.regex.Pattern;
 
@@ -50,17 +50,6 @@ public class StoragePathValidator {
     }
 
     /**
-     * 名称最大长度
-     *
-     * <p>
-     * 与 {@code sys_file.name} / {@code sys_file.original_name} 的列长（varchar(255)）对齐。单文件上传的
-     * {@code MultipartFile#getOriginalFilename()} 与分片上传的 {@code fileName} 均无注解校验，必须在入口统一拦截：
-     * 超长名称若在落库时才抛 DataTooLong，此时存储实体已写入、启动器的会话清理不会执行，会留下无法重试的孤儿会话。
-     * </p>
-     */
-    private static final int MAX_NAME_LENGTH = 255;
-
-    /**
      * 校验上级目录路径是否合法
      *
      * <p>
@@ -80,17 +69,14 @@ public class StoragePathValidator {
         if (StrUtil.isBlank(parentPath) || StringConstants.SLASH.equals(parentPath)) {
             return;
         }
-        // TODO 尚未限制 parentPath 长度及其与名称的组合长度（sys_file.path 为 varchar(512)），
-        // 超深目录 + 长名称仍可能在落库时触发 DataTooLong
         String normalized = parentPath.replace(StringConstants.BACKSLASH, StringConstants.SLASH);
-        AdminMessages.reject(containsControlChar(normalized), "system.file.pathControlChar");
-        AdminMessages.reject(OS_ABSOLUTE_PATH_PATTERN.matcher(normalized).matches(),
-            "system.file.pathAbsolute");
+        throwIf(containsControlChar(normalized), "非法的目录路径：不允许包含控制字符");
+        throwIf(OS_ABSOLUTE_PATH_PATTERN.matcher(normalized).matches(),
+            "非法的目录路径：不允许使用操作系统绝对路径");
         // 连续斜杠会产生空路径段，去掉前导斜杠后仍是绝对路径，需拒绝
-        AdminMessages.reject(normalized.contains(StringConstants.DOUBLE_SLASH),
-            "system.file.pathDoubleSlash");
+        throwIf(normalized.contains(StringConstants.DOUBLE_SLASH), "非法的目录路径：不允许包含连续的 /");
         for (String segment : normalized.split(StringConstants.SLASH)) {
-            AdminMessages.reject(isDotSegment(segment), "system.file.pathDotSegment");
+            throwIf(isDotSegment(segment), "非法的目录路径：不允许包含 . 或 .. 路径段");
         }
     }
 
@@ -99,61 +85,36 @@ public class StoragePathValidator {
      *
      * <p>
      * 名称同样会参与存储路径拼接，因此不允许包含路径分隔符、盘符分隔符、控制字符，也不允许是
-     * {@code .}、{@code ..} 等纯点号形式；长度不能超过 {@value #MAX_NAME_LENGTH} 个字符。
+     * {@code .}、{@code ..} 等纯点号形式。
      * </p>
      *
      * @param name 文件或文件夹名称
      */
     public static void validateName(String name) {
-        AdminMessages.reject(StrUtil.isBlank(name), "validation.name.required");
-        AdminMessages.reject(name.length() > MAX_NAME_LENGTH, "system.file.nameMaxLength",
-            MAX_NAME_LENGTH);
-        AdminMessages.reject(containsControlChar(name), "system.file.nameControlChar");
-        AdminMessages.reject(
-            StrUtil.containsAny(name, StringConstants.SLASH, StringConstants.BACKSLASH),
-            "system.file.nameSeparator");
+        throwIf(StrUtil.isBlank(name), "名称不能为空");
+        throwIf(containsControlChar(name), "非法的名称：不允许包含控制字符");
+        throwIf(StrUtil.containsAny(name, StringConstants.SLASH, StringConstants.BACKSLASH),
+            "非法的名称：不允许包含路径分隔符");
         // 拒绝盘符与 NTFS 数据流形式，如 C:evil、file.txt:evil
-        AdminMessages.reject(StrUtil.contains(name, StringConstants.COLON),
-            "system.file.nameColon");
-        AdminMessages.reject(isDotSegment(name), "system.file.nameDotSegment");
+        throwIf(StrUtil.contains(name, StringConstants.COLON), "非法的名称：不允许包含 :");
+        throwIf(isDotSegment(name), "非法的名称：不允许为 . 或 .. 形式");
     }
 
     /**
-     * 规范化上级目录
+     * 条件成立时抛出 400 异常
      *
      * <p>
-     * 系统的目录路径统一以 {@code /} 开头（见 {@code FileDO(FileInfo)} 与 {@code createParentDir}），
-     * 因此这里先补前导斜杠，再把空白值与根目录 {@code /} 归一，最后去掉末尾斜杠：
-     * {@code user/}、{@code /user/} 都归一为 {@code /user}，避免存量路径比较时误判为目录变更，
-     * 也避免把不合规范的路径写回记录。
+     * 这里不使用 {@code ValidationUtils}：其静态初始化依赖运行中的 Spring 容器，
+     * 会让本工具类无法脱离容器使用与测试。
      * </p>
      *
-     * @param parentPath 上级目录路径
-     * @return 规范化后的上级目录路径
+     * @param condition 条件
+     * @param message   异常信息
      */
-    public static String normalizeParentPath(String parentPath) {
-        String normalized = StrUtil.blankToDefault(parentPath, StringConstants.SLASH);
-        normalized = StrUtil.prependIfMissing(normalized, StringConstants.SLASH);
-        while (normalized.length() > 1 && normalized.endsWith(StringConstants.SLASH)) {
-            normalized = normalized.substring(0, normalized.length() - 1);
+    private static void throwIf(boolean condition, String message) {
+        if (condition) {
+            throw new BadRequestException(message);
         }
-        return normalized;
-    }
-
-    /**
-     * 判断两个上级目录是否为同一个目录
-     *
-     * <p>
-     * 比较前会统一按 {@link #normalizeParentPath(String)} 归一，因此 {@code user/} 与 {@code /user}、
-     * 空白值与 {@code /} 均视为同一目录。
-     * </p>
-     *
-     * @param left  上级目录路径
-     * @param right 上级目录路径
-     * @return 是否为同一目录
-     */
-    public static boolean isSameParentPath(String left, String right) {
-        return StrUtil.equals(normalizeParentPath(left), normalizeParentPath(right));
     }
 
     /**
@@ -161,7 +122,7 @@ public class StoragePathValidator {
      *
      * <p>
      * 直接比较 {@code "."}、{@code ".."} 并不充分：Windows 会剥离路径分量末尾的点号与空格，
-     * {@code ".. "} 在落盘时会还原为 {@code ".."}。因此将「仅由点号和空白字符组成」的路径段
+     * {@code ".. "} 在落盘时会还原为 {@code ".."}。因此这里将「仅由点号和空白字符组成」的路径段
      * 一律视为点号段，正常的文件名不会是这种形式。
      * </p>
      *

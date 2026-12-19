@@ -21,7 +21,6 @@ import cn.hutool.core.util.StrUtil;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import top.continew.admin.common.constant.RegexConstants;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.model.req.StorageReq;
 import top.continew.admin.system.validation.ValidationGroup;
 import top.continew.starter.core.constant.StringConstants;
@@ -48,16 +47,15 @@ public enum StorageTypeEnum implements BaseEnum<Integer> {
         @Override
         public void validate(StorageReq req) {
             ValidationUtils.validate(req, ValidationGroup.Storage.Local.class);
-            AdminMessages.reject(StrUtil.isNotBlank(req.getDomain()) && !UrlUtils.isHttpUrl(req
-                .getDomain()), "system.storage.accessPathInvalid");
+            ValidationUtils.throwIf(StrUtil.isNotBlank(req.getDomain()) && !UrlUtils.isHttpUrl(req
+                .getDomain()), "访问路径格式不正确");
         }
 
         @Override
         public void pretreatment(StorageReq req) {
             super.pretreatment(req);
             // 本地存储路径需要以 “/” 结尾
-            req.setBucketName(
-                StrUtil.appendIfMissing(req.getBucketName(), StringConstants.SLASH));
+            req.setBucketName(StrUtil.appendIfMissing(req.getBucketName(), StringConstants.SLASH));
         }
     },
 
@@ -69,13 +67,13 @@ public enum StorageTypeEnum implements BaseEnum<Integer> {
         @Override
         public void validate(StorageReq req) {
             ValidationUtils.validate(req, ValidationGroup.Storage.OSS.class);
-            AdminMessages.reject(StrUtil.isNotBlank(req.getDomain()) && !ReUtil
-                .isMatch(RegexConstants.URL_HTTP_NOT_IP, req.getDomain()),
-                "validation.domain.format");
+            ValidationUtils.throwIf(StrUtil.isNotBlank(req.getDomain()) && !ReUtil
+                .isMatch(RegexConstants.URL_HTTP_NOT_IP, req.getDomain()), "域名格式不正确");
             Long multipartUploadPartSize = req.getMultipartUploadPartSize();
-            AdminMessages.reject(multipartUploadPartSize != null
-                && multipartUploadPartSize < StorageConstant.DEFAULT_MULTIPART_UPLOAD_PART_SIZE,
-                "system.storage.partSizeMin");
+            ValidationUtils
+                .throwIf(multipartUploadPartSize != null
+                    && multipartUploadPartSize < StorageConstant.DEFAULT_MULTIPART_UPLOAD_PART_SIZE,
+                    "对象存储分片大小不能小于 5MB");
         }
     };
 
@@ -95,7 +93,7 @@ public enum StorageTypeEnum implements BaseEnum<Integer> {
      * @param req 请求参数
      */
     public void pretreatment(StorageReq req) {
-        // 域名需要以 “/” 结尾（存储模块按 urlPrefix + 库内路径直接拼接，规范要求每一级都要以 “/” 结尾，且后面路径不能以 “/” 开头）
+        // 域名需要以 “/” 结尾（x-file-storage 在拼接路径时都是直接 + 拼接，所以规范要求每一级都要以 “/” 结尾，且后面路径不能以 “/” 开头）
         if (StrUtil.isNotBlank(req.getDomain())) {
             req.setDomain(StrUtil.appendIfMissing(req.getDomain(), StringConstants.SLASH));
         }

@@ -15,8 +15,7 @@
             t1.error_msg,
             t1.create_user,
             t1.create_time,
-            t2.nickname AS createUserString,
-            t2.username AS username
+            t2.nickname AS createUserString
         FROM sys_log AS t1
         LEFT JOIN sys_user AS t2 ON t2.id = t1.create_user
         ${ew.customSqlSegment}
@@ -142,7 +141,7 @@
             COUNT(*) AS pvCount,
             COUNT(DISTINCT ip) AS ipCount
         FROM sys_log
-        WHERE create_time >= #{startTime} AND create_time <![CDATA[ < ]]> #{endTime}
+        WHERE create_time BETWEEN #{startTime} AND #{endTime}
         GROUP BY date
         ORDER BY date
     </select>

@@ -26,7 +26,6 @@ import me.zhyd.oauth.model.AuthCallback;
 import me.zhyd.oauth.model.AuthResponse;
 import me.zhyd.oauth.model.AuthUser;
 import me.zhyd.oauth.request.AuthRequest;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,7 +38,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import top.continew.admin.common.constant.CacheConstants;
 import top.continew.admin.common.context.UserContextHolder;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.common.util.SecureUtils;
 import top.continew.admin.system.enums.SocialSourceEnum;
 import top.continew.admin.system.model.entity.user.UserSocialDO;
@@ -75,12 +73,11 @@ import java.util.List;
 @RequestMapping("/user/profile")
 public class UserProfileController {
 
-    private static final String DECRYPT_FAILED = "auth.password.currentDecryptFailed";
-    private static final String CAPTCHA_EXPIRED = "auth.captcha.expired";
+    private static final String DECRYPT_FAILED = "当前密码解密失败";
+    private static final String CAPTCHA_EXPIRED = "验证码已失效";
     private final UserService userService;
     private final UserSocialService userSocialService;
-    // 第三方登录为可选能力，未启用时 Starter 不注册 AuthRequestFactory，故惰性获取
-    private final ObjectProvider<AuthRequestFactory> authRequestFactoryProvider;
+    private final AuthRequestFactory authRequestFactory;
 
     /**
      * 修改头像
@@ -90,10 +87,9 @@ public class UserProfileController {
      */
     @Operation(summary = "修改头像", description = "用户修改个人头像")
     @PatchMapping("/avatar")
-    public AvatarResp updateAvatar(
-        @NotNull(message = "{validation.user.avatar.required}") MultipartFile avatarFile)
+    public AvatarResp updateAvatar(@NotNull(message = "头像不能为空") MultipartFile avatarFile)
         throws IOException {
-        AdminMessages.reject(avatarFile.isEmpty(), "validation.user.avatar.required");
+        ValidationUtils.throwIf(avatarFile::isEmpty, "头像不能为空");
         String newAvatar = userService.updateAvatar(avatarFile, UserContextHolder.getUserId());
         return AvatarResp.builder().avatar(newAvatar).build();
     }
@@ -112,59 +108,56 @@ public class UserProfileController {
     /**
      * 修改密码
      *
-     * @param req 当前密码和新密码
+     * @param updateReq 当前密码和新密码
      */
     @Operation(summary = "修改密码", description = "修改用户登录密码")
     @PatchMapping("/password")
-    public void updatePassword(@RequestBody @Valid UserPasswordUpdateReq req) {
+    public void updatePassword(@RequestBody @Valid UserPasswordUpdateReq updateReq) {
         // 三方用户（无密码）设置初始密码时，旧密码为空，无需校验
-        String oldPassword = StrUtil.isNotBlank(req.getOldPassword())
-            ? SecureUtils.decryptPasswordByRsaPrivateKey(req.getOldPassword(), DECRYPT_FAILED)
+        String oldPassword = StrUtil.isNotBlank(updateReq.getOldPassword())
+            ? SecureUtils.decryptPasswordByRsaPrivateKey(updateReq.getOldPassword(), DECRYPT_FAILED)
             : null;
         String newPassword =
-            SecureUtils.decryptPasswordByRsaPrivateKey(req.getNewPassword(),
-                "auth.password.newDecryptFailed");
+            SecureUtils.decryptPasswordByRsaPrivateKey(updateReq.getNewPassword(), "新密码解密失败");
         userService.updatePassword(oldPassword, newPassword, UserContextHolder.getUserId());
     }
 
     /**
      * 修改手机号
      *
-     * @param req 当前密码、新手机号和验证码
+     * @param updateReq 当前密码、新手机号和验证码
      */
     @Operation(summary = "修改手机号", description = "修改手机号")
     @PatchMapping("/phone")
-    public void updatePhone(@RequestBody @Valid UserPhoneUpdateReq req) {
-        String oldPassword = StrUtil.isNotBlank(req.getOldPassword())
-            ? SecureUtils.decryptPasswordByRsaPrivateKey(req.getOldPassword(), DECRYPT_FAILED)
+    public void updatePhone(@RequestBody @Valid UserPhoneUpdateReq updateReq) {
+        String oldPassword = StrUtil.isNotBlank(updateReq.getOldPassword())
+            ? SecureUtils.decryptPasswordByRsaPrivateKey(updateReq.getOldPassword(), DECRYPT_FAILED)
             : null;
-        String captchaKey = CacheConstants.CAPTCHA_KEY_PREFIX + req.getPhone();
+        String captchaKey = CacheConstants.CAPTCHA_KEY_PREFIX + updateReq.getPhone();
         String captcha = RedisUtils.get(captchaKey);
-        AdminMessages.reject(StrUtil.isBlank(captcha), CAPTCHA_EXPIRED);
-        AdminMessages.reject(!StrUtil.equalsIgnoreCase(req.getCaptcha(), captcha),
-            "auth.captcha.incorrect");
+        ValidationUtils.throwIfBlank(captcha, CAPTCHA_EXPIRED);
+        ValidationUtils.throwIfNotEqualIgnoreCase(updateReq.getCaptcha(), captcha, "验证码不正确");
         RedisUtils.delete(captchaKey);
-        userService.updatePhone(req.getPhone(), oldPassword, UserContextHolder.getUserId());
+        userService.updatePhone(updateReq.getPhone(), oldPassword, UserContextHolder.getUserId());
     }
 
     /**
      * 修改邮箱
      *
-     * @param req 当前密码、新邮箱和验证码
+     * @param updateReq 当前密码、新邮箱和验证码
      */
     @Operation(summary = "修改邮箱", description = "修改用户邮箱")
     @PatchMapping("/email")
-    public void updateEmail(@RequestBody @Valid UserEmailUpdateReq req) {
-        String oldPassword = StrUtil.isNotBlank(req.getOldPassword())
-            ? SecureUtils.decryptPasswordByRsaPrivateKey(req.getOldPassword(), DECRYPT_FAILED)
+    public void updateEmail(@RequestBody @Valid UserEmailUpdateReq updateReq) {
+        String oldPassword = StrUtil.isNotBlank(updateReq.getOldPassword())
+            ? SecureUtils.decryptPasswordByRsaPrivateKey(updateReq.getOldPassword(), DECRYPT_FAILED)
             : null;
-        String captchaKey = CacheConstants.CAPTCHA_KEY_PREFIX + req.getEmail();
+        String captchaKey = CacheConstants.CAPTCHA_KEY_PREFIX + updateReq.getEmail();
         String captcha = RedisUtils.get(captchaKey);
-        AdminMessages.reject(StrUtil.isBlank(captcha), CAPTCHA_EXPIRED);
-        AdminMessages.reject(!StrUtil.equalsIgnoreCase(req.getCaptcha(), captcha),
-            "auth.captcha.incorrect");
+        ValidationUtils.throwIfBlank(captcha, CAPTCHA_EXPIRED);
+        ValidationUtils.throwIfNotEqualIgnoreCase(updateReq.getCaptcha(), captcha, "验证码不正确");
         RedisUtils.delete(captchaKey);
-        userService.updateEmail(req.getEmail(), oldPassword, UserContextHolder.getUserId());
+        userService.updateEmail(updateReq.getEmail(), oldPassword, UserContextHolder.getUserId());
     }
 
     /**
@@ -175,9 +168,9 @@ public class UserProfileController {
     @Operation(summary = "查询绑定的三方账号", description = "查询绑定的三方账号")
     @GetMapping("/social")
     public List<UserSocialBindResp> listSocialBind() {
-        List<UserSocialDO> socialBinds =
+        List<UserSocialDO> userSocialList =
             userSocialService.listByUserId(UserContextHolder.getUserId());
-        return CollUtils.mapToList(socialBinds, userSocial -> {
+        return CollUtils.mapToList(userSocialList, userSocial -> {
             String source = userSocial.getSource();
             UserSocialBindResp userSocialBind = new UserSocialBindResp();
             userSocialBind.setSource(source);
@@ -196,11 +189,8 @@ public class UserProfileController {
     @Parameter(name = "source", description = "来源", example = "gitee", in = ParameterIn.PATH)
     @PostMapping("/social/{source}")
     public void bindSocial(
-        @PathVariable @EnumValue(value = SocialSourceEnum.class,
-            message = "{validation.social.platform.invalid}") String source,
+        @PathVariable @EnumValue(value = SocialSourceEnum.class, message = "第三方平台无效") String source,
         @RequestBody AuthCallback callback) {
-        AuthRequestFactory authRequestFactory = authRequestFactoryProvider.getIfAvailable();
-        AdminMessages.reject(authRequestFactory == null, "auth.social.disabled");
         AuthRequest authRequest = authRequestFactory.getAuthRequest(source);
         AuthResponse<AuthUser> response = authRequest.login(callback);
         ValidationUtils.throwIf(!response.ok(), response.getMsg());

@@ -16,7 +16,6 @@
 
 package top.continew.admin.system.service.impl;
 
-import cn.hutool.core.util.ObjectUtil;
 import lombok.RequiredArgsConstructor;
 import org.dromara.sms4j.core.factory.SmsFactory;
 import org.dromara.sms4j.provider.config.BaseConfig;
@@ -24,14 +23,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import top.continew.admin.common.base.service.BaseServiceImpl;
 import top.continew.admin.common.enums.DisEnableStatusEnum;
-import top.continew.admin.common.i18n.AdminMessages;
-import top.continew.admin.system.config.sms.SmsConfigUtils;
+import top.continew.admin.system.config.sms.SmsConfigUtil;
 import top.continew.admin.system.mapper.SmsConfigMapper;
 import top.continew.admin.system.model.entity.SmsConfigDO;
 import top.continew.admin.system.model.query.SmsConfigQuery;
 import top.continew.admin.system.model.req.SmsConfigReq;
 import top.continew.admin.system.model.resp.SmsConfigResp;
 import top.continew.admin.system.service.SmsConfigService;
+import top.continew.starter.core.util.validation.CheckUtils;
 
 import java.util.List;
 
@@ -76,8 +75,7 @@ public class SmsConfigServiceImpl extends
             return;
         }
         // 启用状态才能设为默认配置
-        AdminMessages.check(ObjectUtil.equal(DisEnableStatusEnum.DISABLE, smsConfig.getStatus()),
-            "system.sms.enableFirst");
+        CheckUtils.throwIfEqual(DisEnableStatusEnum.DISABLE, smsConfig.getStatus(), "请先启用所选配置");
         baseMapper.lambdaUpdate().eq(SmsConfigDO::getIsDefault, true)
             .set(SmsConfigDO::getIsDefault, false).update();
         baseMapper.lambdaUpdate().eq(SmsConfigDO::getId, id).set(SmsConfigDO::getIsDefault, true)
@@ -99,7 +97,7 @@ public class SmsConfigServiceImpl extends
      */
     private void load(SmsConfigDO entity) {
         SmsConfigResp smsConfig = this.get(entity.getId());
-        BaseConfig config = SmsConfigUtils.from(smsConfig);
+        BaseConfig config = SmsConfigUtil.from(smsConfig);
         if (config != null) {
             SmsFactory.createSmsBlend(config);
         }

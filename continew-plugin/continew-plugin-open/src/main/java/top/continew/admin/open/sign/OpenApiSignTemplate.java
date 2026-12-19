@@ -18,14 +18,12 @@ package top.continew.admin.open.sign;
 
 import cn.dev33.satoken.secure.SaSecureUtil;
 import cn.dev33.satoken.sign.template.SaSignTemplate;
-import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import top.continew.admin.common.enums.DisEnableStatusEnum;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.open.model.entity.AppDO;
 import top.continew.admin.open.service.AppService;
+import top.continew.starter.core.util.validation.ValidationUtils;
 
 import java.util.Map;
 
@@ -44,37 +42,37 @@ public class OpenApiSignTemplate extends SaSignTemplate {
     public static final String ACCESS_KEY = "accessKey";
 
     @Override
-    public void checkParamMap(Map<String, String> signParams) {
+    public void checkParamMap(Map<String, String> paramMap) {
         // 获取必须的参数
-        String timestampValue = signParams.get(timestamp);
-        String nonceValue = signParams.get(nonce);
-        String signValue = signParams.get(sign);
-        String accessKeyValue = signParams.get(ACCESS_KEY);
+        String timestampValue = paramMap.get(timestamp);
+        String nonceValue = paramMap.get(nonce);
+        String signValue = paramMap.get(sign);
+        String accessKeyValue = paramMap.get(ACCESS_KEY);
 
         // 校验
-        AdminMessages.reject(StrUtil.isBlank(timestampValue), "open.sign.timestampRequired");
-        AdminMessages.reject(StrUtil.isBlank(nonceValue), "open.sign.nonceRequired");
-        AdminMessages.reject(StrUtil.isBlank(signValue), "open.sign.signatureRequired");
-        AdminMessages.reject(StrUtil.isBlank(accessKeyValue), "open.sign.accessKeyRequired");
+        ValidationUtils.throwIfBlank(timestampValue, "timestamp不能为空");
+        ValidationUtils.throwIfBlank(nonceValue, "nonce不能为空");
+        ValidationUtils.throwIfBlank(signValue, "sign不能为空");
+        ValidationUtils.throwIfBlank(accessKeyValue, "accessKey不能为空");
         AppDO app = appService.getByAccessKey(accessKeyValue);
-        AdminMessages.reject(app == null, "open.sign.invalidAccessKey");
-        AdminMessages.reject(ObjectUtil.equal(DisEnableStatusEnum.DISABLE, app.getStatus()),
-            "open.app.disabled");
-        AdminMessages.reject(app.isExpired(), "open.app.expired");
+        ValidationUtils.throwIfNull(app, "accessKey无效");
+        ValidationUtils.throwIfEqual(DisEnableStatusEnum.DISABLE, app.getStatus(),
+            "应用已被禁用, 请联系管理员");
+        ValidationUtils.throwIf(app.isExpired(), "应用已过期, 请联系管理员");
 
         // 依次校验三个参数
         super.checkTimestamp(Long.parseLong(timestampValue));
         super.checkNonce(nonceValue);
-        signParams.put(key, app.getSecretKey());
-        super.checkSign(signParams, signValue);
+        paramMap.put(key, app.getSecretKey());
+        super.checkSign(paramMap, signValue);
     }
 
     @Override
-    public String createSign(Map<String, ?> signParams) {
-        AdminMessages.reject(ObjectUtil.isEmpty(signParams.get(key)), "open.sign.secretMissing");
+    public String createSign(Map<String, ?> paramMap) {
+        ValidationUtils.throwIfEmpty(paramMap.get(key), "秘钥缺失, 请检查应用配置");
         // 移除 sign 参数
-        signParams.remove(sign);
+        paramMap.remove(sign);
         // 计算签名
-        return SaSecureUtil.md5(super.joinParamsDictSort(signParams));
+        return SaSecureUtil.md5(super.joinParamsDictSort(paramMap));
     }
 }

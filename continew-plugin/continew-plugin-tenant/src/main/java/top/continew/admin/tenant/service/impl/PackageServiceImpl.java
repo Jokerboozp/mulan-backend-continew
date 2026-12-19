@@ -16,14 +16,12 @@
 
 package top.continew.admin.tenant.service.impl;
 
-import cn.hutool.core.util.ObjectUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import top.continew.admin.common.base.service.BaseServiceImpl;
 import top.continew.admin.common.enums.DisEnableStatusEnum;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.tenant.auth.PackageTenantPolicyLockTargetResolver;
 import top.continew.admin.tenant.mapper.PackageMapper;
 import top.continew.admin.tenant.model.entity.PackageDO;
@@ -35,6 +33,7 @@ import top.continew.admin.tenant.service.PackageMenuService;
 import top.continew.admin.tenant.service.PackageService;
 import top.continew.admin.tenant.service.TenantService;
 import top.continew.starter.auth.refresh.token.api.AuthPolicyWriteLocked;
+import top.continew.starter.core.util.validation.CheckUtils;
 
 import jakarta.annotation.Resource;
 import java.util.List;
@@ -86,14 +85,13 @@ public class PackageServiceImpl extends
 
     @Override
     public void beforeDelete(List<Long> ids) {
-        AdminMessages.check(tenantService.countByPackageIds(ids) > 0, "tenant.package.inUse");
+        CheckUtils.throwIf(tenantService.countByPackageIds(ids) > 0, "所选套餐存在关联租户，不允许删除");
     }
 
     @Override
     public void checkStatus(Long id) {
         PackageDO entity = this.getById(id);
-        AdminMessages.check(ObjectUtil.equal(DisEnableStatusEnum.DISABLE, entity.getStatus()),
-            "tenant.package.disabled");
+        CheckUtils.throwIfEqual(DisEnableStatusEnum.DISABLE, entity.getStatus(), "租户套餐已被禁用");
     }
 
     /**
@@ -103,9 +101,9 @@ public class PackageServiceImpl extends
      * @param id   ID
      */
     private void checkNameRepeat(String name, Long id) {
-        AdminMessages.check(baseMapper.lambdaQuery()
+        CheckUtils.throwIf(baseMapper.lambdaQuery()
             .eq(PackageDO::getName, name)
             .ne(id != null, PackageDO::getId, id)
-            .exists(), "tenant.package.nameDuplicate", name);
+            .exists(), "名称为 [{}] 的套餐已存在", name);
     }
 }

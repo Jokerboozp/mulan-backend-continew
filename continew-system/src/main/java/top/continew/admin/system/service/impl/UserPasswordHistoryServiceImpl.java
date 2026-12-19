@@ -64,19 +64,17 @@ public class UserPasswordHistoryServiceImpl implements UserPasswordHistoryServic
     @Override
     public boolean isPasswordReused(Long userId, String password, int count) {
         // 查询近 N 个历史密码
-        List<UserPasswordHistoryDO> passwordHistories = baseMapper.lambdaQuery()
+        List<UserPasswordHistoryDO> list = baseMapper.lambdaQuery()
             .select(UserPasswordHistoryDO::getPassword)
             .eq(UserPasswordHistoryDO::getUserId, userId)
             .orderByDesc(UserPasswordHistoryDO::getCreateTime)
             .last("LIMIT %s".formatted(count))
             .list();
-        if (CollUtil.isEmpty(passwordHistories)) {
+        if (CollUtil.isEmpty(list)) {
             return false;
         }
         // 校验是否重复使用历史密码
-        List<String> passwords =
-            CollUtils.mapToList(passwordHistories, UserPasswordHistoryDO::getPassword);
-        return passwords.stream()
-            .anyMatch(historyPassword -> passwordEncoder.matches(password, historyPassword));
+        List<String> passwordList = CollUtils.mapToList(list, UserPasswordHistoryDO::getPassword);
+        return passwordList.stream().anyMatch(p -> passwordEncoder.matches(password, p));
     }
 }

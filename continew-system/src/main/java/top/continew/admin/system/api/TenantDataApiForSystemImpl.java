@@ -16,7 +16,6 @@
 
 package top.continew.admin.system.api;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.collection.ListUtil;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -33,20 +32,14 @@ import top.continew.admin.common.enums.GenderEnum;
 import top.continew.admin.common.enums.RoleCodeEnum;
 import top.continew.admin.common.model.dto.TenantDTO;
 import top.continew.admin.common.util.SecureUtils;
-import top.continew.admin.common.util.TransactionUtils;
 import top.continew.admin.system.mapper.DeptMapper;
 import top.continew.admin.system.mapper.LogMapper;
-import top.continew.admin.system.mapper.MessageLogMapper;
 import top.continew.admin.system.mapper.MessageMapper;
 import top.continew.admin.system.mapper.NoticeMapper;
 import top.continew.admin.system.mapper.RoleDeptMapper;
 import top.continew.admin.system.mapper.RoleMapper;
 import top.continew.admin.system.mapper.RoleMenuMapper;
 import top.continew.admin.system.mapper.UserRoleMapper;
-import top.continew.admin.system.mapper.data.DataRuleConditionMapper;
-import top.continew.admin.system.mapper.data.DataRuleMapper;
-import top.continew.admin.system.mapper.data.RoleDataFieldMapper;
-import top.continew.admin.system.mapper.data.RoleDataRuleMapper;
 import top.continew.admin.system.mapper.user.UserMapper;
 import top.continew.admin.system.mapper.user.UserPasswordHistoryMapper;
 import top.continew.admin.system.mapper.user.UserSocialMapper;
@@ -84,13 +77,9 @@ public class TenantDataApiForSystemImpl implements TenantDataApi {
     private final DeptMapper deptMapper;
     private final RoleMapper roleMapper;
     private final RoleMenuMapper roleMenuMapper;
-    private final DataRuleMapper dataRuleMapper;
-    private final DataRuleConditionMapper dataRuleConditionMapper;
-    private final RoleDataRuleMapper roleDataRuleMapper;
-    private final RoleDataFieldMapper roleDataFieldMapper;
     private final LogMapper logMapper;
     private final MessageMapper messageMapper;
-    private final MessageLogMapper messageLogMapper;
+    private final MessageMapper messageUserMapper;
     private final NoticeMapper noticeMapper;
     private final RoleDeptMapper roleDeptMapper;
     private final UserMapper userMapper;
@@ -113,8 +102,8 @@ public class TenantDataApiForSystemImpl implements TenantDataApi {
             roleMenuService.add(menuIds, roleId);
             // 初始化管理用户
             Long userId = this.initUserData(tenant, deptId);
-            // 用户绑定角色（租户初始用户与角色均为内置数据，走专用授权入口）
-            userRoleService.assignRoleToUsersForInit(roleId, ListUtil.of(userId));
+            // 用户绑定角色
+            userRoleService.assignRoleToUsers(roleId, ListUtil.of(userId));
             // 租户绑定用户
             tenantApi.bindAdminUser(tenantId, userId);
         });
@@ -124,7 +113,8 @@ public class TenantDataApiForSystemImpl implements TenantDataApi {
     @Transactional(rollbackFor = Exception.class)
     public void clear() {
         // 会话失效注册为事务提交后的动作，避免租户数据清理回滚时误踢出用户。
-        this.invalidateSessions(TenantContextHolder.getTenantId());
+        sessionInvalidationService.invalidateTenant(TenantContextHolder.getTenantId());
+        // Access Token 由认证会话校验统一拒绝，无需在事务内提前修改 Sa-Token 状态。
         Wrapper queryWrapper = Wrappers.query().eq("1", 1);
         // 部门清除
         deptMapper.delete(queryWrapper);
@@ -137,19 +127,13 @@ public class TenantDataApiForSystemImpl implements TenantDataApi {
         logMapper.delete(queryWrapper);
         // 消息清除
         messageMapper.delete(queryWrapper);
-        // 消息日志清除
-        messageLogMapper.delete(queryWrapper);
+        messageUserMapper.delete(queryWrapper);
         // 通知清除
         noticeMapper.delete(queryWrapper);
         // 角色相关数据清除
         roleMapper.delete(queryWrapper);
         roleDeptMapper.delete(queryWrapper);
         roleMenuMapper.delete(queryWrapper);
-        // 数据权限相关数据清除
-        roleDataRuleMapper.delete(queryWrapper);
-        roleDataFieldMapper.delete(queryWrapper);
-        dataRuleConditionMapper.delete(queryWrapper);
-        dataRuleMapper.delete(queryWrapper);
         // 用户数据清除
         userMapper.delete(queryWrapper);
         userPasswordHistoryMapper.delete(queryWrapper);
@@ -159,15 +143,7 @@ public class TenantDataApiForSystemImpl implements TenantDataApi {
 
     @Override
     public void invalidateSessions() {
-        this.invalidateSessions(TenantContextHolder.getTenantId());
-    }
-
-    private void invalidateSessions(Long tenantId) {
-        sessionInvalidationService.invalidateTenant(tenantId);
-        // 刷新会话撤销只阻断续期，已签发 Access Token 须按用户踢出才会立即拒绝；
-        // 启动巡检无登录上下文，用户 ID 查询不能走数据权限拦截
-        List<Long> userIds = userMapper.selectIdsByTenantId(tenantId);
-        TransactionUtils.afterCommit(() -> userIds.forEach(StpUtil::kickout));
+        sessionInvalidationService.invalidateTenant(TenantContextHolder.getTenantId());
     }
 
     /**
@@ -219,8 +195,7 @@ public class TenantDataApiForSystemImpl implements TenantDataApi {
     private Long initUserData(TenantDTO tenant, Long deptId) {
         // 解密密码
         String password =
-            SecureUtils.decryptPasswordByRsaPrivateKey(tenant.getAdminPassword(),
-                "auth.password.decryptFailed", true);
+            SecureUtils.decryptPasswordByRsaPrivateKey(tenant.getAdminPassword(), "密码解密失败", true);
         // 初始化用户
         UserDO user = new UserDO();
         user.setUsername(tenant.getAdminUsername());

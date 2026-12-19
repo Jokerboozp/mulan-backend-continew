@@ -95,19 +95,6 @@ public class UserInfoResp implements Serializable {
     private String description;
 
     /**
-     * 当前会话登录 IP
-     */
-    @Schema(description = "当前会话登录 IP", example = "192.0.2.1", nullable = true)
-    private String loginIp;
-
-    /**
-     * 当前会话登录时间
-     */
-    @Schema(description = "当前会话登录时间", example = "2023-08-08 08:08:08", type = "string",
-        nullable = true)
-    private LocalDateTime loginTime;
-
-    /**
      * 最后一次修改密码时间
      */
     @Schema(description = "最后一次修改密码时间", example = "2023-08-08 08:08:08", type = "string")
@@ -118,18 +105,6 @@ public class UserInfoResp implements Serializable {
      */
     @Schema(description = "密码是否已过期", example = "true")
     private Boolean pwdExpired;
-
-    /**
-     * 距密码过期的剩余天数（null：策略关闭或未设置密码；0：已过期；大于 0：剩余天数）
-     */
-    @Schema(description = "距密码过期的剩余天数", example = "7")
-    private Integer pwdExpireDays;
-
-    /**
-     * 密码到期前提醒天数（null 或 0：不提醒）
-     */
-    @Schema(description = "密码到期前提醒天数", example = "7")
-    private Integer pwdWarningDays;
 
     /**
      * 创建时间

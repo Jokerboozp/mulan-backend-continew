@@ -37,7 +37,7 @@ import java.util.List;
  * @since 1.3.0
  */
 @Data
-@TableName(value = "sys_message", autoResultMap = true)
+@TableName("sys_message")
 public class MessageDO implements Serializable {
 
     @Serial

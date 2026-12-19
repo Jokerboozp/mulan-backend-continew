@@ -32,7 +32,6 @@ import cn.hutool.jwt.RegisteredPayload;
 import com.aizuda.snailjob.common.core.model.Result;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.schedule.constant.JobConstants;
 import top.continew.admin.schedule.exception.ScheduleClientException;
 import top.continew.admin.schedule.exception.ScheduleServerException;
@@ -126,15 +125,14 @@ public class JobClient {
      * @return Token
      */
     private String authenticate() {
-        Map<String, Object> authParams = MapUtil.newHashMap(2);
-        authParams.put("username", username);
-        authParams.put("password", SecureUtil.md5(password));
+        Map<String, Object> paramMap = MapUtil.newHashMap(2);
+        paramMap.put("username", username);
+        paramMap.put("password", SecureUtil.md5(password));
         HttpRequest httpRequest = HttpUtil.createPost("%s%s".formatted(url, AUTH_URL));
-        httpRequest.body(JSONUtil.toJsonStr(authParams));
+        httpRequest.body(JSONUtil.toJsonStr(paramMap));
         try (HttpResponse response = httpRequest.execute()) {
             if (!response.isOk() || response.body() == null) {
-                throw AdminMessages.wrap(ScheduleServerException::new,
-                    AdminMessages.failure(null, "schedule.connection.failed"));
+                throw new ScheduleServerException("连接任务调度中心异常");
             }
             Result<?> result = JSONUtil.toBean(response.body(), Result.class);
             if (!STATUS_SUCCESS.equals(result.getStatus())) {
@@ -146,8 +144,7 @@ public class JobClient {
             }
             return JSONUtil.parseObj(result.getData()).getStr("token");
         } catch (IORuntimeException e) {
-            throw AdminMessages.wrap(ScheduleServerException::new,
-                AdminMessages.failure(e, "schedule.connection.unavailable"));
+            throw new ScheduleServerException("无法连接任务调度中心，请检查调度中心服务");
         }
     }
 }

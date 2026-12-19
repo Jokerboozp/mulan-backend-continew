@@ -20,7 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.starter.auth.refresh.token.exception.RefreshTokenException;
 import top.continew.starter.web.model.R;
 
@@ -51,6 +50,6 @@ public class RefreshTokenExceptionHandler {
         HttpServletResponse response) {
         log.warn("[{}] {}：{}", request.getMethod(), request.getRequestURI(), e.getMessage());
         response.setStatus(e.getStatus().value());
-        return R.fail(String.valueOf(e.getStatus().value()), AdminMessages.response(e));
+        return R.fail(String.valueOf(e.getStatus().value()), e.getMessage());
     }
 }

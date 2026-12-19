@@ -44,11 +44,11 @@
             <artifactId>freemarker</artifactId>
         </dependency>
 
-        <!-- MySQL Java 驱动（已切换为 PostgreSQL + PostGIS） -->
-        <!--<dependency>
+        <!-- MySQL Java 驱动 -->
+        <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-        </dependency>-->
+        </dependency>
 
         <!-- PostgreSQL Java 驱动 -->
         <dependency>
@@ -80,10 +80,10 @@
             <artifactId>continew-starter-storage</artifactId>
         </dependency>
 
-        <!-- ContiNew Starter 缓存模块 - 多级缓存（Caffeine L1 + Redis L2） -->
+        <!-- ContiNew Starter 缓存模块 - JetCache -->
         <dependency>
             <groupId>top.continew.starter</groupId>
-            <artifactId>continew-starter-cache-multicache</artifactId>
+            <artifactId>continew-starter-cache-jetcache</artifactId>
         </dependency>
 
         <!-- ContiNew Starter 认证模块 - SaToken -->
@@ -202,47 +202,5 @@
             <groupId>top.continew.starter</groupId>
             <artifactId>continew-starter-extension-tenant-mp</artifactId>
         </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.jacoco</groupId>
-                <artifactId>jacoco-maven-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <id>jacoco-check</id>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <rule>
-                                    <element>BUNDLE</element>
-                                    <limits>
-                                        <limit>
-                                            <counter>LINE</counter>
-                                            <value>COVEREDRATIO</value>
-                                            <minimum>0.3360</minimum>
-                                        </limit>
-                                        <limit>
-                                            <counter>BRANCH</counter>
-                                            <value>COVEREDRATIO</value>
-                                            <minimum>0.2142</minimum>
-                                        </limit>
-                                    </limits>
-                                </rule>
-                            </rules>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
 </project>

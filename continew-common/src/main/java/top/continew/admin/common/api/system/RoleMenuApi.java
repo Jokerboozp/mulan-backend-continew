@@ -30,7 +30,7 @@ public interface RoleMenuApi {
     /**
      * 根据菜单 ID 列表查询角色 ID 列表
      *
-     * @param menuIds 菜单 ID 列表（Not In），空列表表示不排除任何菜单，返回全部
+     * @param menuIds 菜单 ID 列表（Not In）
      * @return 角色 ID 列表
      */
     Set<Long> listRoleIdByNotInMenuIds(List<Long> menuIds);
@@ -46,27 +46,16 @@ public interface RoleMenuApi {
     /**
      * 根据菜单 ID 列表删除
      *
-     * @param menuIds 菜单 ID 列表（Not In），空列表表示删除全部关联
+     * @param menuIds 菜单 ID 列表（Not In）
      */
     void deleteByNotInMenuIds(List<Long> menuIds);
-
-    /**
-     * 删除非内置角色超出给定菜单范围的授权
-     *
-     * <p>用于套餐收缩后的历史越界关联清理：内置角色与已删除角色不受影响。</p>
-     *
-     * @param menuIds 允许的菜单 ID 列表（不可为 null），空列表表示删除全部授权
-     * @return 受影响的角色 ID 集合
-     * @since 5.0.0
-     */
-    Set<Long> deleteOverPackageMenusForNonSystemRoles(List<Long> menuIds);
 
     /**
      * 新增
      *
      * @param menuIds 菜单 ID 列表
      * @param roleId  角色 ID
-     * @return 关联关系是否已变更（true：已变更，含置空撤销；false：无变更）
+     * @return 是否新增成功（true：成功；false：无变更/失败）
      */
     boolean add(List<Long> menuIds, Long roleId);
 }

@@ -24,7 +24,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.starter.web.model.R;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -65,9 +64,9 @@ public class GlobalSaTokenExceptionHandler {
         log.warn(LOG_CLIENT_ERROR_TEMPLATE, request.getMethod(), request.getRequestURI(), e
             .getMessage());
         String errorMsg = switch (e.getType()) {
-            case NotLoginException.KICK_OUT -> AdminMessages.text("auth.session.kicked");
-            case NotLoginException.BE_REPLACED -> AdminMessages.text("auth.session.replaced");
-            default -> AdminMessages.text("auth.session.expired");
+            case NotLoginException.KICK_OUT -> "您已被踢下线";
+            case NotLoginException.BE_REPLACED -> "您已被顶下线";
+            default -> "您的登录状态已过期，请重新登录";
         };
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         return R.fail(String.valueOf(HttpStatus.UNAUTHORIZED.value()), errorMsg);
@@ -87,8 +86,7 @@ public class GlobalSaTokenExceptionHandler {
         log.warn(LOG_CLIENT_ERROR_TEMPLATE, request.getMethod(), request.getRequestURI(), e
             .getMessage());
         response.setStatus(HttpStatus.FORBIDDEN.value());
-        return R.fail(String.valueOf(HttpStatus.FORBIDDEN.value()),
-            AdminMessages.text("auth.permission.denied"));
+        return R.fail(String.valueOf(HttpStatus.FORBIDDEN.value()), "没有访问权限，请联系管理员授权");
     }
 
     /**
@@ -105,7 +103,6 @@ public class GlobalSaTokenExceptionHandler {
         log.warn(LOG_CLIENT_ERROR_TEMPLATE, request.getMethod(), request.getRequestURI(), e
             .getMessage());
         response.setStatus(HttpStatus.FORBIDDEN.value());
-        return R.fail(String.valueOf(HttpStatus.FORBIDDEN.value()),
-            AdminMessages.text("auth.permission.denied"));
+        return R.fail(String.valueOf(HttpStatus.FORBIDDEN.value()), "没有访问权限，请联系管理员授权");
     }
 }

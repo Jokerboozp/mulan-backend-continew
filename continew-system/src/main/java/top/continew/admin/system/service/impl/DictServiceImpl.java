@@ -16,20 +16,18 @@
 
 package top.continew.admin.system.service.impl;
 
-import cn.hutool.core.util.ObjectUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import top.continew.admin.common.base.service.BaseServiceImpl;
-import top.continew.admin.common.i18n.AdminMessages;
 import top.continew.admin.system.mapper.DictMapper;
 import top.continew.admin.system.model.entity.DictDO;
 import top.continew.admin.system.model.query.DictQuery;
 import top.continew.admin.system.model.req.DictReq;
 import top.continew.admin.system.model.resp.DictResp;
-import top.continew.admin.system.service.DictItemCache;
 import top.continew.admin.system.service.DictItemService;
 import top.continew.admin.system.service.DictService;
 import top.continew.starter.core.util.CollUtils;
+import top.continew.starter.core.util.validation.CheckUtils;
 import top.continew.starter.extension.crud.model.resp.LabelValueResp;
 
 import java.util.List;
@@ -48,7 +46,6 @@ public class DictServiceImpl
     implements DictService {
 
     private final DictItemService dictItemService;
-    private final DictItemCache itemCache;
 
     @Override
     public void beforeCreate(DictReq req) {
@@ -60,28 +57,17 @@ public class DictServiceImpl
     public void beforeUpdate(DictReq req, Long id) {
         this.checkNameRepeat(req.getName(), id);
         DictDO oldDict = super.getById(id);
-        AdminMessages.check(ObjectUtil.notEqual(req.getCode(), oldDict.getCode()),
-            "system.dict.codeImmutable");
-    }
-
-    @Override
-    protected void afterCreate(DictReq req, DictDO entity) {
-        itemCache.evict(entity.getCode());
-    }
-
-    @Override
-    protected void afterUpdate(DictReq req, DictDO entity) {
-        itemCache.evict(entity.getCode());
+        CheckUtils.throwIfNotEqual(req.getCode(), oldDict.getCode(), "不允许修改字典编码");
     }
 
     @Override
     public void beforeDelete(List<Long> ids) {
-        List<DictDO> dicts = baseMapper.lambdaQuery()
+        List<DictDO> list = baseMapper.lambdaQuery()
             .select(DictDO::getName, DictDO::getIsSystem)
             .in(DictDO::getId, ids)
             .list();
-        Optional<DictDO> isSystemData = dicts.stream().filter(DictDO::getIsSystem).findFirst();
-        AdminMessages.check(isSystemData.isPresent(), "system.dict.builtInDelete",
+        Optional<DictDO> isSystemData = list.stream().filter(DictDO::getIsSystem).findFirst();
+        CheckUtils.throwIf(isSystemData::isPresent, "所选字典 [{}] 是系统内置字典，不允许删除",
             isSystemData.orElseGet(DictDO::new)
                 .getName());
         dictItemService.deleteByDictIds(ids);
@@ -89,8 +75,8 @@ public class DictServiceImpl
 
     @Override
     public List<LabelValueResp> listEnumDict() {
-        List<String> enumDictNames = dictItemService.listEnumDictNames();
-        return CollUtils.mapToList(enumDictNames, name -> new LabelValueResp(name, name));
+        List<String> enumDictNameList = dictItemService.listEnumDictNames();
+        return CollUtils.mapToList(enumDictNameList, name -> new LabelValueResp(name, name));
     }
 
     /**
@@ -100,10 +86,10 @@ public class DictServiceImpl
      * @param id   ID
      */
     private void checkNameRepeat(String name, Long id) {
-        AdminMessages.check(baseMapper.lambdaQuery()
+        CheckUtils.throwIf(baseMapper.lambdaQuery()
             .eq(DictDO::getName, name)
             .ne(id != null, DictDO::getId, id)
-            .exists(), "system.dict.nameDuplicate", name);
+            .exists(), "名称为 [{}] 的字典已存在", name);
     }
 
     /**
@@ -113,9 +99,9 @@ public class DictServiceImpl
      * @param id   ID
      */
     private void checkCodeRepeat(String code, Long id) {
-        AdminMessages.check(baseMapper.lambdaQuery()
+        CheckUtils.throwIf(baseMapper.lambdaQuery()
             .eq(DictDO::getCode, code)
             .ne(id != null, DictDO::getId, id)
-            .exists(), "system.dict.codeDuplicate", code);
+            .exists(), "编码为 [{}] 的字典已存在", code);
     }
 }

@@ -18,7 +18,6 @@ package top.continew.admin.system.service;
 
 import top.continew.admin.common.base.service.BaseService;
 import top.continew.admin.common.context.RoleContext;
-import top.continew.admin.common.enums.DataScopeEnum;
 import top.continew.admin.system.model.entity.RoleDO;
 import top.continew.admin.system.model.query.RoleQuery;
 import top.continew.admin.system.model.req.RolePermissionUpdateReq;
@@ -27,7 +26,6 @@ import top.continew.admin.system.model.resp.role.RoleDetailResp;
 import top.continew.admin.system.model.resp.role.RoleResp;
 import top.continew.starter.data.service.IService;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -49,32 +47,12 @@ public interface RoleService
     void updatePermission(Long id, RolePermissionUpdateReq req);
 
     /**
-     * 修改角色数据范围
-     *
-     * @param roleId           角色 ID
-     * @param dataScope        数据范围
-     * @param deptIds          自定义数据范围的部门 ID 列表
-     * @param deptCheckStrictly 部门选择是否父子节点关联
-     * @since 5.0.0
-     */
-    void updateDataScope(Long roleId, DataScopeEnum dataScope, List<Long> deptIds,
-        Boolean deptCheckStrictly);
-
-    /**
      * 分配角色给用户
      *
      * @param id      角色 ID
      * @param userIds 用户 ID 列表
      */
     void assignToUsers(Long id, List<Long> userIds);
-
-    /**
-     * 校验待分配角色均存在且非内置：内置角色仅允许内部初始化分配
-     *
-     * @param roleIds 待分配角色 ID 集合
-     * @since 5.0.0
-     */
-    void checkAssignableRoles(Collection<Long> roleIds);
 
     /**
      * 更新用户上下文
@@ -118,10 +96,10 @@ public interface RoleService
     /**
      * 根据角色名称查询
      *
-     * @param roleNames 名称列表
+     * @param list 名称列表
      * @return 角色列表
      */
-    List<RoleDO> listByNames(List<String> roleNames);
+    List<RoleDO> listByNames(List<String> list);
 
     /**
      * 根据角色名称查询数量
