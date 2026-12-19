@@ -5,248 +5,273 @@
 1 Completed
 2 Archived"
 "Folder Name","List Name","Title","Kind","Tags","Content","Is Check list","Start Date","Due Date","Reminder","Repeat","Priority","Status","Created Time","Completed Time","Order","Timezone","Is All Day","Is Floating","Column Name","Column Order","View Mode","taskId","parentId"
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W01-D1] W2-D1 可见性与原子性 → mulan-iot 遥测管线停机与计数底座（3h）","TEXT","W01-底座会话","【计划时长】3小时
-【今日必学 Lab】lab-02-jvm-juc/src/test/java/com/lab/jvmjuc/w2d1/VolatileVisibilityAndAtomicityTest.java | mvn -pl lab-02-jvm-juc -Dtest=VolatileVisibilityAndAtomicityTest test
-【木兰 ContiNew 落地任务】搭建 mulan-iot TelemetryIngestPipeline 骨架：volatile running 停机开关 + LongAdder 接收/过滤/丢弃计数器；启动 docker-compose-postgis.yml 跑通 Liquibase 与 mulan-asset 既有单测
-【验收标准】W2-D1 两关绿灯+四题验收；本地 PG+PostGIS+Redis 启动且 mulan_* 14张表自动建完
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-20T01:00:00+0000","2026-12-20T04:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","1000","Asia/Shanghai","false","false","","","list","6764a2026121900000000001",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W01-D2] W13-D1 业务边界 → continew-common 3个跨模块内部API（3h）","TEXT","W01-底座会话","【计划时长】3小时
-【今日必学 Lab】lab-08-architecture-demo/src/test/java/com/lab/arch/w13d1/DomainBoundaryTest.java | mvn -pl lab-08-architecture-demo -Dtest=DomainBoundaryTest test
-【木兰 ContiNew 落地任务】在 continew-common 新建 top.continew.admin.common.api.mulan 包，定义 AirspaceInternalApi、TaskSortieInternalApi、DjiCloudInternalApi 纯接口打破模块循环依赖
-【验收标准】W13-D1 验收；3个内部接口编译通过且 ./mvnw verify 门禁全绿
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-21T12:00:00+0000","2026-12-21T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","2000","Asia/Shanghai","false","false","","","list","6764a2026121900000000002",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W01-D3] W2-D4 并发容器 → mulan-iot 设备SN并发索引（3h）","TEXT","W01-底座会话","【计划时长】3小时
-【今日必学 Lab】lab-02-jvm-juc/src/test/java/com/lab/jvmjuc/w2d4/ConcurrentRegistryTest.java | mvn -pl lab-02-jvm-juc -Dtest=ConcurrentRegistryTest test
-【木兰 ContiNew 落地任务】精读 CrudApiPermissionPrefixCache.java；在 mulan-iot 实现设备 SN -> tenantId/deptId/droneId 并发缓存索引（ConcurrentHashMap 原子更新）
-【验收标准】W2-D4 验收；并发注册与计数合并单元测试通过
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-22T12:00:00+0000","2026-12-22T15:00:00+0000","","","3","0","2026-12-19T15:00:00+0000","","3000","Asia/Shanghai","false","false","","","list","6764a2026121900000000003",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W01-D4] W2-D5 ThreadLocal → 匿名回调多租户上下文隔离封装（3h）","TEXT","W01-底座会话","【计划时长】3小时
-【今日必学 Lab】lab-02-jvm-juc/src/test/java/com/lab/jvmjuc/w2d5/RequestContextTest.java | mvn -pl lab-02-jvm-juc -Dtest=RequestContextTest test
-【木兰 ContiNew 落地任务】精读 UserContextHolder.java、SaExtensionInterceptor.java(L79-83)、DatabaseLogDao.java(L95-100)；封装 mulan-iot 匿名回调 TenantUtils.execute 切租户工具
-【验收标准】W2-D5 验收；异步/回调线程写库租户切换且退出无残留
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-23T12:00:00+0000","2026-12-23T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","4000","Asia/Shanghai","false","false","","","list","6764a2026121900000000004",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W01-D5] W2-D6 设备会话表(上+下) → DroneSessionRegistry（3h）","TEXT","W01-底座会话","【计划时长】3小时
-【今日必学 Lab】lab-02-jvm-juc/src/test/java/com/lab/jvmjuc/w2d6/DeviceSessionTest.java | mvn -pl lab-02-jvm-juc -Dtest=DeviceSessionTest test
-【木兰 ContiNew 落地任务】在 mulan-iot 实现 DroneSessionRegistry（open/heartbeat/close/evictExpired），带连接代次防弱网重连时旧断线回调误标离线
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W01-D1] R1 + W2-D1 可见性与原子性 + 环境搭通 → mulan-iot 管线骨架（8h）","TEXT","W01-底座会话","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】S01-D1(R1+W2-D1): lab-02-jvm-juc/.../w2d1/VolatileVisibilityAndAtomicityTest.java | mvn -pl lab-02-jvm-juc -Dtest=VolatileVisibilityAndAtomicityTest test
+【木兰 ContiNew 落地任务】1) 启动 docker-compose-postgis.yml(PG16+PostGIS+Redis) 跑通 Liquibase 全量建表与 mulan-asset 既有单测；2) 搭建 mulan-iot TelemetryIngestPipeline 骨架（volatile running 停机开关 + LongAdder 指标计数器）
+【验收标准】W2-D1 两关+四题验收；本地 PG/Redis 就绪且 mulan_* 14张表自动建完
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-20T01:30:00+0000","2026-12-20T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","1000","Asia/Shanghai","false","false","","","list","6764b2026121900000000001",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W01-D2] W13-D1 业务边界 → continew-common 3个跨模块内部API（6h）","TEXT","W01-底座会话","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W13-D1: lab-08-architecture-demo/.../w13d1/DomainBoundaryTest.java | mvn -pl lab-08-architecture-demo -Dtest=DomainBoundaryTest test
+【木兰 ContiNew 落地任务】在 continew-common 新建 top.continew.admin.common.api.mulan 包，定义 AirspaceInternalApi、TaskSortieInternalApi、DjiCloudInternalApi 纯接口及 DTO，画完木兰 6 大主键流转图
+【验收标准】W13-D1 验收；3个内部接口编译通过且 ./mvnw verify 全绿
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-21T01:30:00+0000","2026-12-21T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","2000","Asia/Shanghai","false","false","","","list","6764b2026121900000000002",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W01-D3] W2-D4 并发容器 + W2-D5 ThreadLocal → 并发索引与匿名回调租户隔离（6h）","TEXT","W01-底座会话","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W2-D4 & W2-D5: ConcurrentRegistryTest & RequestContextTest | mvn -pl lab-02-jvm-juc -Dtest=ConcurrentRegistryTest,RequestContextTest test
+【木兰 ContiNew 落地任务】精读 CrudApiPermissionPrefixCache.java、UserContextHolder.java、SaExtensionInterceptor.java(L79-83)、DatabaseLogDao.java(L95-100)；在 mulan-iot 实现设备 SN->tenantId/deptId 并发索引与 TenantUtils.execute 切租户工具
+【验收标准】W2-D4/D5 双课验收；匿名回调写库租户切换无串号、无残留
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-22T01:30:00+0000","2026-12-22T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","3000","Asia/Shanghai","false","false","","","list","6764b2026121900000000003",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W01-D4] W2-D6 设备会话表(全课) → DroneSessionRegistry（6h）","TEXT","W01-底座会话","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W2-D6: lab-02-jvm-juc/.../w2d6/DeviceSessionTest.java | mvn -pl lab-02-jvm-juc -Dtest=DeviceSessionTest test
+【木兰 ContiNew 落地任务】在 mulan-iot 实现 DroneSessionRegistry（open/heartbeat/close/evictExpired），带连接代次防弱网重连旧断线误标离线，补齐并发单元测试
 【验收标准】W2-D6 验收；并发单测证明旧代次 close 不会覆盖新连接
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-25T12:00:00+0000","2026-12-25T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","5000","Asia/Shanghai","false","false","","","list","6764a2026121900000000005",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W01-D6] W01 复盘 → OrderSortieController 基础CRUD与手飞准备（4h）","TEXT","W01-底座会话","【计划时长】4小时
-【今日必学 Lab】复习 W2-D1/D4/D5/D6 错题，核对 6 大主键流转图
-【木兰 ContiNew 落地任务】落地 mulan-task OrderSortieController（[标准 CRUD] PAGE/LIST/GET + POST /rc/prepare 生成唯一 streamToken 与 ZLM 推流地址）及 TaskSortieInternalApi 骨架
-【验收标准】OrderSortie CRUD + /rc/prepare 可调通，./mvnw verify 全绿
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-26T02:00:00+0000","2026-12-26T06:00:00+0000","","","3","0","2026-12-19T15:00:00+0000","","6000","Asia/Shanghai","false","false","","","list","6764a2026121900000000006",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W02-D1] W3-D1/D2/D3 线程池隔离与拒绝策略 → 木兰4大隔离执行器（4h）","TEXT","W02-空域全量","【计划时长】4小时
-【今日必学 Lab】lab-02-jvm-juc/src/test/java/com/lab/jvmjuc/w3d1/PoolAdmissionTest.java & w3d2 & w3d3 | mvn -pl lab-02-jvm-juc -Dtest=PoolAdmissionTest,RejectPolicyTest,BulkheadTest test
-【木兰 ContiNew 落地任务】配置 mulanTelemetryQueue（有界10000+丢弃计数）、zlmMediaArchiveExecutor、djiExternalApiExecutor、reportGenerateExecutor 及外部API Semaphore 并发限制（W3-D5）
-【验收标准】W3-D1/D2/D3/D5 验收；木兰慢IO与快请求线程池物理隔离配置落地
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-27T01:00:00+0000","2026-12-27T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","7000","Asia/Shanghai","false","false","","","list","6764a2026121900000000007",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W02-D2] W5-D1 联合索引 → AirspaceZoneController 空间围栏与视口查询（3h）","TEXT","W02-空域全量","【计划时长】3小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w5d1/IndexPrefixTest.java | mvn -pl lab-03-mysql-redis -Dtest=IndexPrefixTest test
-【木兰 ContiNew 落地任务】落地 mulan-airspace AirspaceZoneController：[标准 CRUD] + GET /viewport（ST_Intersects GIST）+ POST /check-point（ST_Covers+AGL/ASL）+ POST /check-geometry
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-23T01:30:00+0000","2026-12-23T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","4000","Asia/Shanghai","false","false","","","list","6764b2026121900000000004",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W01-D5] W3-D1/D2/D3 线程池隔离与拒绝策略 → 木兰4大隔离执行器（6h）","TEXT","W01-底座会话","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W3-D1/D2/D3: PoolAdmissionTest,RejectPolicyTest,BulkheadTest | mvn -pl lab-02-jvm-juc -Dtest=PoolAdmissionTest,RejectPolicyTest,BulkheadTest test
+【木兰 ContiNew 落地任务】配置 mulanTelemetryQueue（有界10000+丢弃计数）、zlmMediaArchiveExecutor、djiExternalApiExecutor、reportGenerateExecutor 及外部API Semaphore 并发限制
+【验收标准】W3-D1/D2/D3 验收；木兰慢IO与核心快接口线程池物理隔离落地
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-24T01:30:00+0000","2026-12-24T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","5000","Asia/Shanghai","false","false","","","list","6764b2026121900000000005",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W01-D6] W3-D5 并发限制与停机 → OrderSortieController 基础CRUD与手飞准备（6h）","TEXT","W01-底座会话","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W3-D5: lab-02-jvm-juc/.../w3d5/PermitShutdownTest.java | mvn -pl lab-02-jvm-juc -Dtest=PermitShutdownTest test
+【木兰 ContiNew 落地任务】落地 mulan-task OrderSortieController（[标准 CRUD] PAGE/LIST/GET + POST /rc/prepare 生成 streamToken 与 ZLM 推流地址）+ TaskSortieInternalApi 骨架 + 遥测管线 @PreDestroy 刷盘
+【验收标准】W3-D5 验收；OrderSortie CRUD+/rc/prepare 通，./mvnw verify 全绿
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-25T01:30:00+0000","2026-12-25T07:30:00+0000","","","3","0","2026-12-19T15:05:00+0000","","6000","Asia/Shanghai","false","false","","","list","6764b2026121900000000006",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W02-D1] W5-D1 联合索引 → AirspaceZoneController 空间围栏全量接口（8h）","TEXT","W02-空域全量","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W5-D1: lab-03-mysql-redis/.../w5d1/IndexPrefixTest.java | mvn -pl lab-03-mysql-redis -Dtest=IndexPrefixTest test
+【木兰 ContiNew 落地任务】落地 mulan-airspace AirspaceZoneController：[标准 CRUD]（高度/时间校验+PostGIS读写）+ GET /viewport（ST_Intersects GIST）+ POST /check-point（ST_Covers+AGL/ASL）+ POST /check-geometry
 【验收标准】W5-D1 验收；EXPLAIN ANALYZE 确认 viewport 命中 idx_mulan_zone_geom
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-28T12:00:00+0000","2026-12-28T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","8000","Asia/Shanghai","false","false","","","list","6764a2026121900000000008",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W02-D3] W5-D1 延伸 → FlightTelemetryController 3大分区查询接口（3h）","TEXT","W02-空域全量","【计划时长】3小时
-【今日必学 Lab】结合 mulan_postgis_schema.sql 分区表 mulan_flight_telemetry 复合索引验证
-【木兰 ContiNew 落地任务】落地 FlightTelemetryController：GET /sortie/{sortieId}、GET /order/{orderId}、GET /drone/{droneCode}/recent（仅按 sample_time_ms 触发分区裁剪）
-【验收标准】EXPLAIN ANALYZE 验证命中 idx_mulan_telemetry_sortie_time 与分区裁剪
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-29T12:00:00+0000","2026-12-29T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","9000","Asia/Shanghai","false","false","","","list","6764a2026121900000000009",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W02-D4] W5-D3 MVCC隔离级别 → AirspaceApprovalController 乐观审批流（3h）","TEXT","W02-空域全量","【计划时长】3小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w5d3/SnapshotIsolationTest.java | mvn -pl lab-03-mysql-redis -Dtest=SnapshotIsolationTest test
-【木兰 ContiNew 落地任务】落地 AirspaceApprovalController：[标准 CRUD] + approve/reject/revoke（条件更新 WHERE status='PENDING' 防丢失更新）+ GET /task/{taskId}/status + AirspaceInternalApi 审批实现
-【验收标准】W5-D3 验收；并发审批仅1次成功，防黑飞状态接口可用
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-30T12:00:00+0000","2026-12-30T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","10000","Asia/Shanghai","false","false","","","list","6764a202612190000000000a",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W02-D5] W7-D2 事务回滚 → AirspaceAlarmController 与 afterCommit 联动（4h）","TEXT","W02-空域全量","【计划时长】4小时
-【今日必学 Lab】lab-04-spring-boot/src/test/java/com/lab/springboot/w7d2/TransactionBoundaryTest.java | mvn -pl lab-04-spring-boot -Dtest=TransactionBoundaryTest test
-【木兰 ContiNew 落地任务】落地 AirspaceAlarmController（CRUD + /handle 先落库后推机制）；补齐 AirspaceZoneController afterCommit 异步同步大疆与 POST /{id}/sync-dji
-【验收标准】W7-D2 验收；事务回滚时不误发大疆同步或 EMQX 推送
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-01T02:00:00+0000","2027-01-01T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","11000","Asia/Shanghai","false","false","","","list","6764a202612190000000000b",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W02-D6] W7-D3 AOP生命周期 → @DeviceCommandAudit 控制指令审计切面（3h）","TEXT","W02-空域全量","【计划时长】3小时
-【今日必学 Lab】lab-04-spring-boot/src/test/java/com/lab/springboot/w7d3/AuditAdviceTest.java | mvn -pl lab-04-spring-boot -Dtest=AuditAdviceTest test
-【木兰 ContiNew 落地任务】在 mulan-iot 编写 @DeviceCommandAudit AOP 切面，自动落库 mulan_device_command_log（含脱敏、耗时、异常捕获）；回归 mulan-airspace 全部4个Controller
-【验收标准】W7-D3 验收；mulan-airspace 100% 完工且 ./mvnw verify 全绿
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-02T02:00:00+0000","2027-01-02T05:00:00+0000","","","3","0","2026-12-19T15:00:00+0000","","12000","Asia/Shanghai","false","false","","","list","6764a202612190000000000c",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W03-D1] W6-D1 Redis数据结构 + W5-D5 深分页 → 300点环与游标分页（4h）","TEXT","W03-任务缓存","【计划时长】4小时
-【今日必学 Lab】lab-03-mysql-redis w6d1 DueCommandTest & w5d5 SeekPaginationTest | mvn -pl lab-03-mysql-redis -Dtest=DueCommandTest,SeekPaginationTest test
-【木兰 ContiNew 落地任务】封装 Redis 300点遥测环形缓冲（RPUSH+LTRIM+EXPIRE）、设备快照KV、指令超时ZSet；为遥测与告警表补游标深分页查询
-【验收标准】W6-D1/W5-D5 验收；300点环越界自动裁剪且游标分页无深OFFSET回表
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-03T01:00:00+0000","2027-01-03T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","13000","Asia/Shanghai","false","false","","","list","6764a202612190000000000d",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W03-D2] W6-D2 穿透与击穿 → RcCredentialController 凭证管理与激活（3h）","TEXT","W03-任务缓存","【计划时长】3小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w6d2/CacheMissTest.java | mvn -pl lab-03-mysql-redis -Dtest=CacheMissTest test
-【木兰 ContiNew 落地任务】落地 mulan-iot RcCredentialController：[标准 CRUD]（SHA-256 摘要落库，明文仅签发/重置返回一次）+ POST /activate + 短TTL空值缓存防伪造 rc_sn 穿透
-【验收标准】W6-D2 验收；恶意不存在 rc_sn 请求命中空值缓存不打穿 PG
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-04T12:00:00+0000","2027-01-04T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","14000","Asia/Shanghai","false","false","","","list","6764a202612190000000000e",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W03-D3] W6-D6 重复提交拦截 → @Idempotent 防重与 TaskController 全量交付（3h）","TEXT","W03-任务缓存","【计划时长】3小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w6d6/CommandDedupTest.java | mvn -pl lab-03-mysql-redis -Dtest=CommandDedupTest test
-【木兰 ContiNew 落地任务】实现通用 @Idempotent（AOP+Redis SET NX EX）；落地 mulan-task TaskController 全套端点（CRUD+scene_ext校验+publish联动审批+pause/resume/terminate+execution-dates）
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-27T01:30:00+0000","2026-12-27T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","7000","Asia/Shanghai","false","false","","","list","6764b2026121900000000007",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W02-D2] W5-D2 索引失效 + W5-D5 深分页 → FlightTelemetryController 3大分区查询（6h）","TEXT","W02-空域全量","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W5-D2 & W5-D5: IndexPredicateTest,SeekPaginationTest | mvn -pl lab-03-mysql-redis -Dtest=IndexPredicateTest,SeekPaginationTest test
+【木兰 ContiNew 落地任务】落地 FlightTelemetryController：GET /sortie/{sortieId}、GET /order/{orderId}、GET /drone/{droneCode}/recent（按 sample_time_ms 触发分区裁剪）及游标深分页查询
+【验收标准】W5-D2/D5 双课验收；EXPLAIN ANALYZE 验证命中复合索引与分区裁剪
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-28T01:30:00+0000","2026-12-28T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","8000","Asia/Shanghai","false","false","","","list","6764b2026121900000000008",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W02-D3] W5-D3 MVCC隔离级别 → AirspaceApprovalController 乐观审批流（6h）","TEXT","W02-空域全量","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W5-D3: lab-03-mysql-redis/.../w5d3/SnapshotIsolationTest.java | mvn -pl lab-03-mysql-redis -Dtest=SnapshotIsolationTest test
+【木兰 ContiNew 落地任务】落地 AirspaceApprovalController：[标准 CRUD] + approve/reject/revoke（条件更新防丢失更新）+ GET /task/{taskId}/status + AirspaceInternalApi 审批实现
+【验收标准】W5-D3 验收；并发审批仅1次成功，防黑飞强校验可用
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-29T01:30:00+0000","2026-12-29T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","9000","Asia/Shanghai","false","false","","","list","6764b2026121900000000009",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W02-D4] W7-D2 事务回滚 → AirspaceAlarmController 与 afterCommit 同步大疆（6h）","TEXT","W02-空域全量","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W7-D2: lab-04-spring-boot/.../w7d2/TransactionBoundaryTest.java | mvn -pl lab-04-spring-boot -Dtest=TransactionBoundaryTest test
+【木兰 ContiNew 落地任务】落地 AirspaceAlarmController（CRUD+/handle 先落库拿雪花ID后推EMQX）；补齐 AirspaceZoneController afterCommit 异步同步大疆与 POST /{id}/sync-dji
+【验收标准】W7-D2 验收；事务回滚时不误发大疆或EMQX推送
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-30T01:30:00+0000","2026-12-30T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","10000","Asia/Shanghai","false","false","","","list","6764b202612190000000000a",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W02-D5] W7-D3 AOP生命周期 → @DeviceCommandAudit 指令审计切面（6h）","TEXT","W02-空域全量","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W7-D3: lab-04-spring-boot/.../w7d3/AuditAdviceTest.java | mvn -pl lab-04-spring-boot -Dtest=AuditAdviceTest test
+【木兰 ContiNew 落地任务】在 mulan-iot 编写 @DeviceCommandAudit 切面自动落库 mulan_device_command_log（脱敏/耗时/异常）；补齐 mulan-airspace 核心 Service 单元测试
+【验收标准】W7-D3 验收；mulan-airspace 4个Controller 100% 完工且单测绿灯
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2026-12-31T01:30:00+0000","2026-12-31T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","11000","Asia/Shanghai","false","false","","","list","6764b202612190000000000b",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W02-D6] W7-D5 迁移与TraceId → Liquibase 规范与跨线程 TraceId 贯通（6h）","TEXT","W02-空域全量","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W7-D5: lab-04-spring-boot/.../w7d5/MigrationAndTraceTest.java | mvn -pl lab-04-spring-boot -Dtest=MigrationAndTraceTest test
+【木兰 ContiNew 落地任务】验证 continew-starter.trace(X-Trace-Id) 在异步线程池/MQTT回调中的透传与清理；跑通 ./mvnw verify 门禁并整理 W02 周复盘
+【验收标准】W7-D5 验收；异步日志完整携带 TraceId，./mvnw verify 全绿
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-01T01:30:00+0000","2027-01-01T07:30:00+0000","","","3","0","2026-12-19T15:05:00+0000","","12000","Asia/Shanghai","false","false","","","list","6764b202612190000000000c",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W03-D1] W6-D1 Redis结构 + W6-D2 穿透击穿 → 300点环与 RcCredentialController（8h）","TEXT","W03-任务缓存","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W6-D1 & W6-D2: DueCommandTest,CacheMissTest | mvn -pl lab-03-mysql-redis -Dtest=DueCommandTest,CacheMissTest test
+【木兰 ContiNew 落地任务】封装 Redis 300点遥测环(RPUSH+LTRIM+EXPIRE)/快照KV/超时ZSet；落地 RcCredentialController（CRUD+SHA-256摘要+/activate+短TTL空值防穿透）
+【验收标准】W6-D1/D2 双课验收；伪造 rc_sn 命中空值缓存不打穿 PG
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-03T01:30:00+0000","2027-01-03T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","13000","Asia/Shanghai","false","false","","","list","6764b202612190000000000d",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W03-D2] W6-D6 重复提交拦截 → @Idempotent 与 TaskController 全量交付（6h）","TEXT","W03-任务缓存","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W6-D6: lab-03-mysql-redis/.../w6d6/CommandDedupTest.java | mvn -pl lab-03-mysql-redis -Dtest=CommandDedupTest test
+【木兰 ContiNew 落地任务】落地 @Idempotent（AOP+Redis SET NX EX）；实现 mulan-task TaskController 全套（CRUD+scene_ext策略校验+publish联动审批+pause/resume/terminate+execution-dates）
 【验收标准】W6-D6 验收；TaskController 状态机全通且防双击重复发布
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-05T12:00:00+0000","2027-01-05T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","15000","Asia/Shanghai","false","false","","","list","6764a202612190000000000f",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W03-D4] W6-D4 分布式锁过期 → OrderController 全量与起飞互斥锁（3h）","TEXT","W03-任务缓存","【计划时长】3小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w6d4/LeaseOwnershipTest.java | mvn -pl lab-03-mysql-redis -Dtest=LeaseOwnershipTest test
-【木兰 ContiNew 落地任务】落地 mulan-task OrderController 全套端点（CRUD+dispatch+start/complete/cancel）；POST /start 加 Redisson 按 droneId/dockId 互斥锁+强校验空域APPROVED+建架次
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-04T01:30:00+0000","2027-01-04T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","14000","Asia/Shanghai","false","false","","","list","6764b202612190000000000e",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W03-D3] W6-D4 分布式锁过期 → OrderController 全量与起飞互斥锁（6h）","TEXT","W03-任务缓存","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W6-D4: lab-03-mysql-redis/.../w6d4/LeaseOwnershipTest.java | mvn -pl lab-03-mysql-redis -Dtest=LeaseOwnershipTest test
+【木兰 ContiNew 落地任务】落地 mulan-task OrderController 全套（CRUD+dispatch+start/complete/cancel）；POST /start 加 Redisson 按 droneId/dockId 互斥锁+强校验空域APPROVED+建架次
 【验收标准】W6-D4 验收；同一无人机并发起飞仅1张工单成功
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-07T12:00:00+0000","2027-01-07T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","16000","Asia/Shanghai","false","false","","","list","6764a2026121900000000010",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W03-D5] W6-D7 缓存一致性 → 禁飞区二级缓存广播与快照Lua防乱序（4h）","TEXT","W03-任务缓存","【计划时长】4小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w6d7/CacheConsistencyTest.java | mvn -pl lab-03-mysql-redis -Dtest=CacheConsistencyTest test
-【木兰 ContiNew 落地任务】生效禁飞区接 JetCache CacheType.BOTH + afterCommit @CacheInvalidate；遥测快照改用 Redis Lua 脚本严格按 sample_time_ms/rev 单调递增防旧帧覆盖新帧
-【验收标准】W6-D7 验收；并发乱序写入快照永不回退，./mvnw verify 全绿
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-09T02:00:00+0000","2027-01-09T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","17000","Asia/Shanghai","false","false","","","list","6764a2026121900000000011",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W04-D1] W9-D1 EMQX与MQTT → EMQX长连接异步发布器（4h）","TEXT","W04-EMQX控机","【计划时长】4小时
-【今日必学 Lab】lab-05-netty-mqtt/src/test/java/com/lab/nettymqtt/w9d1/MqttDeliveryTest.java | mvn -pl lab-05-netty-mqtt -Dtest=MqttDeliveryTest test
-【木兰 ContiNew 落地任务】在 mulan-iot 实现 EMQX 长连接异步发布器（替代HTTP /api/v5/publish），固化木兰 Topic 体系与 QoS 分级（遥测QoS0、告警与控制指令QoS1）
-【验收标准】W9-D1 验收；本地 EMQX 5.x 连接稳定，异步发布吞吐达标
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-10T01:00:00+0000","2027-01-10T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","18000","Asia/Shanghai","false","false","","","list","6764a2026121900000000012",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W04-D2] W9-D3 设备认证与权限 → EmqxWebhookController + RealtimeController#grant（3h）","TEXT","W04-EMQX控机","【计划时长】3小时
-【今日必学 Lab】lab-05-netty-mqtt/src/test/java/com/lab/nettymqtt/w9d3/DeviceAccessTest.java | mvn -pl lab-05-netty-mqtt -Dtest=DeviceAccessTest test
-【木兰 ContiNew 落地任务】实现 RealtimeController#grant（10分钟Redis短期凭证）及 EmqxWebhookController /authn、/authz（服务账号/web_*/rc_* 鉴权，Web禁publish，默认 fail-closed deny）
-【验收标准】W9-D3 验收；越权订阅/发布被 EMQX 拦截，合法前端与遥控器放行
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-11T12:00:00+0000","2027-01-11T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","19000","Asia/Shanghai","false","false","","","list","6764a2026121900000000013",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W04-D3] W9-D4 断线重连 → Active Leader源头订阅与 /snapshot、/gap-fill（3h）","TEXT","W04-EMQX控机","【计划时长】3小时
-【今日必学 Lab】lab-05-netty-mqtt/src/test/java/com/lab/nettymqtt/w9d4/MqttReconnectTest.java | mvn -pl lab-05-netty-mqtt -Dtest=MqttReconnectTest test
-【木兰 ContiNew 落地任务】实现大疆源头 EMQX 只读订阅（Redisson Active Leader 单例 + 断线自动重订阅全部机巢）及 RealtimeController GET /snapshot、GET /gap-fill
-【验收标准】W9-D4 验收；模拟断线重连后自动恢复订阅且前端 /gap-fill 无损补帧
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-13T12:00:00+0000","2027-01-13T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","20000","Asia/Shanghai","false","false","","","list","6764a2026121900000000014",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W04-D4] W9-D5 设备影子与回执 → 指令状态机与回执匹配引擎（3h）","TEXT","W04-EMQX控机","【计划时长】3小时
-【今日必学 Lab】lab-05-netty-mqtt/src/test/java/com/lab/nettymqtt/w9d5/DeviceShadowTest.java | mvn -pl lab-05-netty-mqtt -Dtest=DeviceShadowTest test
-【木兰 ContiNew 落地任务】实现设备轻量状态影子与指令回执路由器：校验 deviceSn+commandId，拦截错设备回执与终态后迟到回执，更新 mulan_device_command_log 状态与 duration_ms
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-05T01:30:00+0000","2027-01-05T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","15000","Asia/Shanghai","false","false","","","list","6764b202612190000000000f",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W03-D4] W6-D7 缓存一致性 → 禁飞区二级缓存广播与快照Lua防乱序（6h）","TEXT","W03-任务缓存","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W6-D7: lab-03-mysql-redis/.../w6d7/CacheConsistencyTest.java | mvn -pl lab-03-mysql-redis -Dtest=CacheConsistencyTest test
+【木兰 ContiNew 落地任务】生效禁飞区接 JetCache CacheType.BOTH + afterCommit 失效广播；遥测快照改用 Redis Lua 脚本严格按 sample_time_ms/rev 单调递增防旧值覆盖新值
+【验收标准】W6-D7 验收；并发乱序写入快照永不回退
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-06T01:30:00+0000","2027-01-06T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","16000","Asia/Shanghai","false","false","","","list","6764b2026121900000000010",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W03-D5] W5-D4 行锁与死锁 → 终止任务防死锁 + MediaAssetController（6h）","TEXT","W03-任务缓存","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W5-D4: lab-03-mysql-redis/.../w5d4/LockWaitGraphTest.java | mvn -pl lab-03-mysql-redis -Dtest=LockWaitGraphTest test
+【木兰 ContiNew 落地任务】加固 TaskController#terminate 与 OrderController#dispatch 按 id ASC 固定顺序更新防 PG 死锁；落地 MediaAssetController（CRUD + /preview-url 预签名）
+【验收标准】W5-D4 验收；MediaAsset 预览签名可用且批量操作无死锁
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-07T01:30:00+0000","2027-01-07T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","17000","Asia/Shanghai","false","false","","","list","6764b2026121900000000011",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W03-D6] W3-D4/D6 并行查询与聚合 → OrderSortieController#replay 过程回放（6h）","TEXT","W03-任务缓存","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W3-D4 & W3-D6: FutureDeadlineTest,DeviceOverviewTest | mvn -pl lab-02-jvm-juc -Dtest=FutureDeadlineTest,DeviceOverviewTest test
+【木兰 ContiNew 落地任务】精读 AuthTokenServiceImpl.java(L250-264)；实现 GET /mulan/task/sortie/{id}/replay 并行聚合指标/轨迹/告警/媒体/双源误差（带超时降级）；补齐 mulan-task 单测
+【验收标准】W3-D4/D6 双课验收；单路慢3s时 replay 800ms内降级返回
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-08T01:30:00+0000","2027-01-08T07:30:00+0000","","","3","0","2026-12-19T15:05:00+0000","","18000","Asia/Shanghai","false","false","","","list","6764b2026121900000000012",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W04-D1] W9-D1 EMQX与MQTT + W9-D3 设备认证权限 → EMQX发布器与鉴权Webhook（8h）","TEXT","W04-EMQX控机","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W9-D1 & W9-D3: MqttDeliveryTest,DeviceAccessTest | mvn -pl lab-05-netty-mqtt -Dtest=MqttDeliveryTest,DeviceAccessTest test
+【木兰 ContiNew 落地任务】实现 EMQX 长连接异步发布器、RealtimeController#grant（10分钟Redis短期凭证）、EmqxWebhookController /authn & /authz（fail-closed deny，Web禁publish，rc_*限自身前缀）
+【验收标准】W9-D1/D3 双课验收；本地 EMQX 5.x 拦截越权发布，放行合法客户端
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-10T01:30:00+0000","2027-01-10T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","19000","Asia/Shanghai","false","false","","","list","6764b2026121900000000013",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W04-D2] W9-D4 断线重连 → Active Leader源头订阅与 /snapshot、/gap-fill（6h）","TEXT","W04-EMQX控机","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W9-D4: lab-05-netty-mqtt/.../w9d4/MqttReconnectTest.java | mvn -pl lab-05-netty-mqtt -Dtest=MqttReconnectTest test
+【木兰 ContiNew 落地任务】实现大疆源头 EMQX 只读订阅（Redisson Active Leader 单例 + 断线自动重订阅全部 mulan_dock）+ RealtimeController GET /snapshot、GET /gap-fill
+【验收标准】W9-D4 验收；断线重连自动恢复订阅且前端 /gap-fill 无损补帧
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-11T01:30:00+0000","2027-01-11T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","20000","Asia/Shanghai","false","false","","","list","6764b2026121900000000014",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W04-D3] W9-D5 设备影子与回执 → 指令状态机与回执匹配引擎（6h）","TEXT","W04-EMQX控机","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W9-D5: lab-05-netty-mqtt/.../w9d5/DeviceShadowTest.java | mvn -pl lab-05-netty-mqtt -Dtest=DeviceShadowTest test
+【木兰 ContiNew 落地任务】实现设备轻量状态影子与指令回执路由器：校验 deviceSn+commandId 过滤错设备/终态迟到回执，更新 mulan_device_command_log 状态与 duration_ms
 【验收标准】W9-D5 验收；错设备/迟到回执单测全部拦截
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-14T12:00:00+0000","2027-01-14T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","21000","Asia/Shanghai","false","false","","","list","6764a2026121900000000015",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W04-D5] W9-D6 双向设备控制 → DjiCloudController 核心接入与3类控制端点（4h）","TEXT","W04-EMQX控机","【计划时长】4小时
-【今日必学 Lab】lab-05-netty-mqtt/src/test/java/com/lab/nettymqtt/w9d6/CommandRoundTripTest.java | mvn -pl lab-05-netty-mqtt -Dtest=CommandRoundTripTest test
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-12T01:30:00+0000","2027-01-12T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","21000","Asia/Shanghai","false","false","","","list","6764b2026121900000000015",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W04-D4] W9-D6 双向设备控制 → DjiCloudController 接入与3类控制端点（6h）","TEXT","W04-EMQX控机","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W9-D6: lab-05-netty-mqtt/.../w9d6/CommandRoundTripTest.java | mvn -pl lab-05-netty-mqtt -Dtest=CommandRoundTripTest test
 【木兰 ContiNew 落地任务】落地 DjiCloudController：/isv-auth/webhook、/devices/sync、/control/flight、/control/payload、/maintain/dock-cmd 及 DjiCloudInternalApi 核心实现
-【验收标准】W9-D6 验收；指令下发→审计落库→EMQX发出→回执闭环完整跑通
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-16T02:00:00+0000","2027-01-16T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","22000","Asia/Shanghai","false","false","","","list","6764a2026121900000000016",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W05-D1] W10-D1 分区有序 + W10-D2 消费可靠性 → 遥测按机分片与幂等落库（4h）","TEXT","W05-遥测全链路","【计划时长】4小时
-【今日必学 Lab】lab-06-kafka w10d1 TelemetryPartitionTest & w10d2 OffsetAndEffectTest | mvn -pl lab-06-kafka -Dtest=TelemetryPartitionTest,OffsetAndEffectTest test
-【木兰 ContiNew 落地任务】实现按 droneCode 分片有序投递通道；落地 AirspaceInternalApi#batchIngestTelemetry（INSERT ... ON CONFLICT (data_source,source_session_id,seq_no,sample_time_ms) DO NOTHING）
-【验收标准】W10-D1/D2 验收；重复投递相同遥测帧 PG 零重复行
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-17T01:00:00+0000","2027-01-17T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","23000","Asia/Shanghai","false","false","","","list","6764a2026121900000000017",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W05-D2] W10-D4 批量写入与死信 → 1s/200条微批刷盘与毒丸隔离（3h）","TEXT","W05-遥测全链路","【计划时长】3小时
-【今日必学 Lab】lab-06-kafka/src/test/java/com/lab/kafka/w10d4/BatchAndDeadLetterTest.java | mvn -pl lab-06-kafka -Dtest=BatchAndDeadLetterTest test
-【木兰 ContiNew 落地任务】实现离地入库门禁 + 1s/200条微批刷盘 + @PreDestroy 停机排空；批量失败自动逐条降级并隔离毒丸脏数据进死信记录
-【验收标准】W10-D4 验收；批次夹杂1条非法经纬度时其余199条正常落库
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-19T12:00:00+0000","2027-01-19T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","24000","Asia/Shanghai","false","false","","","list","6764a2026121900000000018",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W05-D3] W6-D3 Redis Pipeline与BigKey → 遥测批量写入RBatch优化（3h）","TEXT","W05-遥测全链路","【计划时长】3小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w6d3/RedisPipelineTest.java | mvn -pl lab-03-mysql-redis -Dtest=RedisPipelineTest test
-【木兰 ContiNew 落地任务】将遥测热路径写入改造为 Redisson RBatch（Pipeline）一次性刷新多台无人机快照与300点环并设TTL，严控无 BigKey
-【验收标准】W6-D3 验收；200条遥测 Redis RTT 降至单次批量往返
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-20T12:00:00+0000","2027-01-20T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","25000","Asia/Shanghai","false","false","","","list","6764a2026121900000000019",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W05-D4] W10-D5 遥测积压 → 热路径与历史落库隔离+5秒双源滑窗比对（3h）","TEXT","W05-遥测全链路","【计划时长】3小时
-【今日必学 Lab】lab-06-kafka/src/test/java/com/lab/kafka/w10d5/LagRecoveryTest.java | mvn -pl lab-06-kafka -Dtest=LagRecoveryTest test
-【木兰 ContiNew 落地任务】落地 5 秒滑窗双源插值比对（带定时过期驱逐，产 reconcile_summary_json 回写架次）；将前端实时推送与历史PG落库队列隔离防慢库卡死大屏
-【验收标准】W10-D5 验收；模拟 PG 延迟时前端实时轨迹不卡顿
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-21T12:00:00+0000","2027-01-21T15:00:00+0000","","","3","0","2026-12-19T15:00:00+0000","","26000","Asia/Shanghai","false","false","","","list","6764a202612190000000001a",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W05-D5] W10-D6 遥测全链路 → 实时围栏告警与重启对账里程碑（4h）","TEXT","W05-遥测全链路","【计划时长】4小时
-【今日必学 Lab】lab-06-kafka/src/test/java/com/lab/kafka/w10d6/TelemetryPipelineTest.java | mvn -pl lab-06-kafka -Dtest=TelemetryPipelineTest test
-【木兰 ContiNew 落地任务】串通遥测闯入禁飞区→落库 mulan_airspace_alarm → 推 EMQX；补齐 TaskSortieInternalApi#updateSortieMetrics/recordDjiAlarm；跑 A:3,B:3,A:3,A:1 全链路重启对账
-【验收标准】W10-D6 验收；第一阶段核心主链路 100% 跑通对账无误
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-23T02:00:00+0000","2027-01-23T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","27000","Asia/Shanghai","false","false","","","list","6764a202612190000000001b",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W06-D1] W1-D3/W3-D3 复用 → ZlmWebhookController 全套3个Hook（4h）","TEXT","W06-流媒与补偿","【计划时长】4小时
-【今日必学 Lab】复盘流式IO与慢任务线程池隔离；对照 MULAN_API_DESIGN.md 第四章第5节
-【木兰 ContiNew 落地任务】落地 ZlmWebhookController（/mulan/iot/zlm/hooks）：/on-publish（强校验X-ZLM-Hook-Secret、dock_*旁路、手飞返整型code=0+300s切片）、/on-stream-changed（洪瑞AI+写publishEndTime）、/on-record-mp4（异步流式转存S3写mulan_media_asset+删本地盘）
-【验收标准】3个 ZLM Hook 单测与本地回调全通，无大文件堆内存暴涨
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-24T01:00:00+0000","2027-01-24T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","28000","Asia/Shanghai","false","false","","","list","6764a202612190000000001c",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W06-D2] W12-D3 本地消息表 Outbox → mulan_outbox_event 补偿机制（3h）","TEXT","W06-流媒与补偿","【计划时长】3小时
-【今日必学 Lab】lab-07-distributed-sca/src/test/java/com/lab/sca/w12d3/OutboxRecoveryTest.java | mvn -pl lab-07-distributed-sca -Dtest=OutboxRecoveryTest test
-【木兰 ContiNew 落地任务】通过 Liquibase 新增 mulan_outbox_event 表及扫描补偿任务，兜底空域同步大疆、ZLM 录像转存失败、告警推 EMQX 失败三类最终一致性场景
-【验收标准】W12-D3 验收；模拟外部调用失败后 Outbox 自动重试至成功
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-25T12:00:00+0000","2027-01-25T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","29000","Asia/Shanghai","false","false","","","list","6764a202612190000000001d",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W06-D3] W5-D4 行锁与死锁 → MediaAssetController 与终止任务防死锁（3h）","TEXT","W06-流媒与补偿","【计划时长】3小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w5d4/LockWaitGraphTest.java | mvn -pl lab-03-mysql-redis -Dtest=LockWaitGraphTest test
-【木兰 ContiNew 落地任务】落地 mulan-task MediaAssetController（CRUD + GET /{id}/preview-url MinIO/大疆预签名）；加固 TaskController#terminate 与 OrderController#dispatch 按 id ASC 排序更新防 PG 死锁
-【验收标准】W5-D4 验收；MediaAsset 预览签名接口可用且批量终止无死锁
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-26T12:00:00+0000","2027-01-26T15:00:00+0000","","","3","0","2026-12-19T15:00:00+0000","","30000","Asia/Shanghai","false","false","","","list","6764a202612190000000001e",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W06-D4] W7-D5 迁移与TraceId → InspectionAlarmController 与 TaskReportController（3h）","TEXT","W06-流媒与补偿","【计划时长】3小时
-【今日必学 Lab】lab-04-spring-boot/src/test/java/com/lab/springboot/w7d5/MigrationAndTraceTest.java | mvn -pl lab-04-spring-boot -Dtest=MigrationAndTraceTest test
-【木兰 ContiNew 落地任务】落地 InspectionAlarmController（CRUD+/handle+/stats）与 TaskReportController（CRUD+POST /generate 异步生成上传S3）；验证异步日志 X-Trace-Id 全链路透传
-【验收标准】W7-D5 验收；告警统计与异步报告生成可用且日志带 TraceId
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-28T12:00:00+0000","2027-01-28T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","31000","Asia/Shanghai","false","false","","","list","6764a202612190000000001f",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W06-D5] W3-D4/D6 并行查询与聚合 → OrderSortieController#replay 过程回放（4h）","TEXT","W06-流媒与补偿","【计划时长】4小时
-【今日必学 Lab】lab-02-jvm-juc w3d4 FutureDeadlineTest & w3d6 DeviceOverviewTest | mvn -pl lab-02-jvm-juc -Dtest=FutureDeadlineTest,DeviceOverviewTest test
-【木兰 ContiNew 落地任务】精读 AuthTokenServiceImpl.java(L250-264)；实现 GET /mulan/task/sortie/{id}/replay 并行聚合权威指标+轨迹+告警+媒体+双源误差，配独立超时预算与非核心降级
-【验收标准】W3-D4/D6 验收；单路模拟慢3s时 replay 仍在800ms内降级返回
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-30T02:00:00+0000","2027-01-30T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","32000","Asia/Shanghai","false","false","","","list","6764a2026121900000000020",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W07-D1] W14-D2 弱网控制设计 → 离线遥测补传与固件OTA安全门禁（4h）","TEXT","W07-代码封板","【计划时长】4小时
-【今日必学 Lab】lab-08-architecture-demo/src/test/java/com/lab/arch/w14d2/OtaRolloutTest.java | mvn -pl lab-08-architecture-demo -Dtest=OtaRolloutTest test
-【木兰 ContiNew 落地任务】落地 RcCredentialController POST /telemetry/batch（弱网幂等补传不覆盖新快照）及 DjiCloudController /maintain/firmware/{deviceSn}、/upgrade（强校验无在飞架次）
-【验收标准】W14-D2 验收；在飞无人机触发 OTA 升级被拦截，离线补传不回退快照
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-31T01:00:00+0000","2027-01-31T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","33000","Asia/Shanghai","false","false","","","list","6764a2026121900000000021",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W07-D2] DjiCloudController 全能力收尾 → 航线KMZ/HMS/日志/正射建图（3h）","TEXT","W07-代码封板","【计划时长】3小时
-【今日必学 Lab】对照 MULAN_API_DESIGN.md 第四章第4节逐项收口
-【木兰 ContiNew 落地任务】落地 DjiCloudController 剩余全部端点：/waylines/upload-geojson（WPML 1.0.2 KMZ）、/maintain/hms/{deviceSn}、/maintain/logs/upload&下载、/mapping/create&查询
-【验收标准】DjiCloudController 10组接口 100% 实现完毕
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-01T12:00:00+0000","2027-02-01T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","34000","Asia/Shanghai","false","false","","","list","6764a2026121900000000022",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W07-D3] W5-D7 分区与归档 → 遥测按月自动建分区与冷分区清理任务（3h）","TEXT","W07-代码封板","【计划时长】3小时
-【今日必学 Lab】lab-03-mysql-redis/src/test/java/com/lab/mysqlredis/w5d7/MonthlyArchiveTest.java | mvn -pl lab-03-mysql-redis -Dtest=MonthlyArchiveTest test
-【木兰 ContiNew 落地任务】在 mulan-airspace 实现定时任务：每月提前自动创建下2个月 mulan_flight_telemetry_yyyy_MM 分区，并提供超期冷分区 DETACH 归档/清理能力
-【验收标准】W5-D7 验收；本地实测可自动建未来分区且不阻塞在线写入
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-03T12:00:00+0000","2027-02-03T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","35000","Asia/Shanghai","false","false","","","list","6764a2026121900000000023",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W07-D4] W7-D4 自定义Starter + W12-D5 CosID → SnailJob定时任务与条件装配（3h）","TEXT","W07-代码封板","【计划时长】3小时
-【今日必学 Lab】lab-04-spring-boot w7d4 StarterConditionTest & lab-07 w12d5 MonotonicIdentifierTest | mvn -pl lab-04-spring-boot -Dtest=StarterConditionTest test
-【木兰 ContiNew 落地任务】落地 mulan-task 2个 SnailJob 定时任务（①日常周期任务每日幂等克隆实体工单；②固定机巢工单到点自动起飞）；为 mulan-iot 客户端补齐 @ConditionalOnProperty 条件装配
-【验收标准】W7-D4/W12-D5 验收；零外设配置下本地可纯净启动，SnailJob 任务幂等
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-04T12:00:00+0000","2027-02-04T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","36000","Asia/Shanghai","false","false","","","list","6764a2026121900000000024",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W07-D5] W12-D1 限流 → 全平台@RateLimiter与代码100%封板核对（4h）","TEXT","W07-代码封板","【计划时长】4小时
-【今日必学 Lab】lab-07-distributed-sca/src/test/java/com/lab/sca/w12d1/FlowLimitTest.java | mvn -pl lab-07-distributed-sca -Dtest=FlowLimitTest test
-【木兰 ContiNew 落地任务】精读 CaptchaController.java @RateLimiters；为 /realtime/grant、/rc/telemetry/batch、/report/generate 加多级限流；逐条核对 MULAN_API_DESIGN.md 全部接口已100%落地
-【验收标准】🎯 代码封板达成：MULAN_API_DESIGN.md 全部接口与任务100%写完，编译通过
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-06T02:00:00+0000","2027-02-06T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","37000","Asia/Shanghai","false","false","","","list","6764a2026121900000000025",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W08-D1] 全模块 JUnit 单元测试补齐与四道门禁全绿（4h）","TEXT","W08-单测压测","【计划时长】4小时
-【今日必学 Lab】对照 mulan-asset 范本 DockServiceImplTest.java / LandmarkServiceImplTest.java
-【木兰 ContiNew 落地任务】补齐 mulan-airspace、mulan-task、mulan-iot 核心 Service 单元测试，执行 ./mvnw compile -Pformat && ./mvnw verify 消灭所有 Spotless/Checkstyle/SpotBugs 问题
-【验收标准】./mvnw verify 全仓库 100% 绿灯
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-07T02:00:00+0000","2027-02-07T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","38000","Asia/Shanghai","false","false","","","list","6764a2026121900000000026",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W08-D2] W7-D7 监控日志 + W3-D7 线程池监控 → Micrometer全链路可观测（3h）","TEXT","W08-单测压测","【计划时长】3小时
-【今日必学 Lab】lab-04 w7d7 ObservableEndpointTest & lab-02 w3d7 PoolPressureTest
-【木兰 ContiNew 落地任务】接入 Micrometer 指标（在线机数/遥测吞吐丢弃/指令延迟/全部隔离线程池队列深度/EMQX健康探针）；审计 RcCredential/Emqx/Zlm 日志无明文密钥泄露
-【验收标准】W7-D7/W3-D7 验收；/actuator/metrics 与健康检查指标完整可读
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-09T02:00:00+0000","2027-02-09T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","39000","Asia/Shanghai","false","false","","","list","6764a2026121900000000027",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W08-D3] W4-D4 Arthas + W4-D7 堆内存泄漏 → 滑窗与会话泄漏专项审计（3h）","TEXT","W08-单测压测","【计划时长】3小时
-【今日必学 Lab】lab-02 w4d4 SlowTraceTest & w4d7 HeapRetentionTest
-【木兰 ContiNew 落地任务】用 Arthas trace 实测核心接口耗时；持续写入模拟遥测与上下线压测 5秒滑窗与会话表，确认过期驱逐后堆内存平稳无持续上涨
-【验收标准】W4-D4/W4-D7 验收；留存内存曲线与 trace 耗时基线
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-11T02:00:00+0000","2027-02-11T05:00:00+0000","","","3","0","2026-12-19T15:00:00+0000","","40000","Asia/Shanghai","false","false","","","list","6764a2026121900000000028",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W08-D4] W5-D6 慢SQL + W10-D7 性能报告 → 百万遥测调优与压测对比（4h）","TEXT","W08-单测压测","【计划时长】4小时
-【今日必学 Lab】lab-03 w5d6 SlowAlarmQueryTest & lab-06 w10d7 BenchmarkEvidenceTest
-【木兰 ContiNew 落地任务】造 100万遥测 + 10万告警测试数据，用 EXPLAIN (ANALYZE,BUFFERS) 调优慢查询；产出《遥测微批+Redis Pipeline vs 逐条写入》量化压测报告（P50/P95/P99）
-【验收标准】W5-D6/W10-D7 验收；拿到可写进简历的真实压测优化数据
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-13T02:00:00+0000","2027-02-13T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","41000","Asia/Shanghai","false","false","","","list","6764a2026121900000000029",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W09-D1] W11-D3 超时预算 + W12-D2 熔断恢复 → 洪瑞AI熔断与外部HTTP超时（3h）","TEXT","W09-高可用联调","【计划时长】3小时
-【今日必学 Lab】lab-07 w11d3 FeignBudgetTest & w12d2 BreakAndRestoreTest
-【木兰 ContiNew 落地任务】为大疆/ZLM/洪瑞AI HTTP 客户端配齐 connectTimeout/readTimeout；为洪瑞 AI 旁路接入熔断器，连续超时自动开路绝不拖慢 ZLM 推流与录像主链路
-【验收标准】W11-D3/W12-D2 验收；模拟 AI 挂掉时手飞推流录像 0 影响
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-14T02:00:00+0000","2027-02-14T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","42000","Asia/Shanghai","false","false","","","list","6764a202612190000000002a",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W09-D2] W8-D7 批量断线 + W14-D1 告警防风暴 + W11-D5 优雅下线（3h）","TEXT","W09-高可用联调","【计划时长】3小时
-【今日必学 Lab】lab-05 w8d7 DisconnectRecoveryTest & lab-08 w14d1 AlertDesignTest & lab-07 w11d5 InstanceDrainTest
-【木兰 ContiNew 落地任务】落地批量断线 5s 宽限合并写库 + 同机同区 10s 告警防风暴去重 + server.shutdown=graceful 串联 @PreDestroy 优雅刷盘；完善 docker/nginx/ 与 trusted-proxy 配置
-【验收标准】W8-D7/W14-D1/W11-D5 验收；SIGTERM 停机零丢遥测，批量断线不打爆 DB
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-16T02:00:00+0000","2027-02-16T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","43000","Asia/Shanghai","false","false","","","list","6764a202612190000000002b",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W09-D3] 前后端全栈联调（上）→ 资产台账、空域审批与实时大屏轨迹（4h）","TEXT","W09-高可用联调","【计划时长】4小时
-【今日必学 Lab】联动 mulan-frontend-continew 仓库启动前端（pnpm dev）
-【木兰 ContiNew 落地任务】联调前端资产管理、PostGIS 空域绘制/校验/审批流、EMQX 短期凭证签发、实时无人机大屏轨迹与断线 gap-fill 补帧
-【验收标准】前端大屏可实时看到模拟无人机轨迹与禁飞区闯入告警
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-18T06:00:00+0000","2027-02-18T10:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","44000","Asia/Shanghai","false","false","","","list","6764a202612190000000002c",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W09-D4] 前后端全栈联调（下）→ 任务起飞、推流录像、控机与过程回放（4h）","TEXT","W09-高可用联调","【计划时长】4小时
-【今日必学 Lab】联动 mulan-frontend-continew 仓库完成端到端交互
-【木兰 ContiNew 落地任务】联调任务发布→工单起飞→手飞 ZLM 推流录像→大疆控制指令回执→过程回放 replay→巡检报告生成与媒体预览，修复所有联调 Bug
-【验收标准】前后端核心业务闭环 100% 联调通过
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-20T02:00:00+0000","2027-02-20T06:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","45000","Asia/Shanghai","false","false","","","list","6764a202612190000000002d",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W10-D1] R11 空库闭卷重建 → mulan_cloud_verify 全流程冒烟（3h）","TEXT","W10-终验收官","【计划时长】3小时
+【验收标准】W9-D6 验收；指令下发→审计落库→EMQX发出→回执闭环跑通
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-13T01:30:00+0000","2027-01-13T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","22000","Asia/Shanghai","false","false","","","list","6764b2026121900000000016",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W04-D5] W9-D2 共享订阅 + W9-D7 集中重连 → 500遥控器重连抗压治理（6h）","TEXT","W04-EMQX控机","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W9-D2 & W9-D7: TopicRoutingTest,ReconnectBurstTest | mvn -pl lab-05-netty-mqtt -Dtest=TopicRoutingTest,ReconnectBurstTest test
+【木兰 ContiNew 落地任务】压测 500 遥控器同时重连 /emqx/authn（Redis凭证缓存抗压+退避指引）；为大疆源头订阅预留 EMQX $share 共享订阅多实例切换开关
+【验收标准】W9-D2/D7 双课验收；集中重连压测 PG 连接池平稳无打满
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-14T01:30:00+0000","2027-01-14T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","23000","Asia/Shanghai","false","false","","","list","6764b2026121900000000017",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W04-D6] W8-D7 批量断线 → 5s宽限防抖合并离线状态写库（6h）","TEXT","W04-EMQX控机","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W8-D7: lab-05-netty-mqtt/.../w8d7/DisconnectRecoveryTest.java | mvn -pl lab-05-netty-mqtt -Dtest=DisconnectRecoveryTest test
+【木兰 ContiNew 落地任务】落地 EMQX 批量断线 5s 宽限防抖合并更新 mulan_drone/mulan_dock online_status，防止机房网络抖动瞬间刷爆 DB 与误报大量离线告警
+【验收标准】W8-D7 验收；瞬时百台断线合并为单批写库，./mvnw verify 全绿
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-15T01:30:00+0000","2027-01-15T07:30:00+0000","","","3","0","2026-12-19T15:05:00+0000","","24000","Asia/Shanghai","false","false","","","list","6764b2026121900000000018",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W05-D1] W10-D1 分区有序 + W10-D2 消费可靠性 → 按机分片与幂等落库（8h）","TEXT","W05-遥测全链路","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W10-D1 & W10-D2: TelemetryPartitionTest,OffsetAndEffectTest | mvn -pl lab-06-kafka -Dtest=TelemetryPartitionTest,OffsetAndEffectTest test
+【木兰 ContiNew 落地任务】实现按 droneCode 分片有序投递；落地 AirspaceInternalApi#batchIngestTelemetry（INSERT ... ON CONFLICT (data_source,source_session_id,seq_no,sample_time_ms) DO NOTHING）
+【验收标准】W10-D1/D2 双课验收；重复投递相同遥测帧 PG 零重复行
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-17T01:30:00+0000","2027-01-17T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","25000","Asia/Shanghai","false","false","","","list","6764b2026121900000000019",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W05-D2] W10-D4 批量写入与死信 + W6-D3 Redis Pipeline → 微批刷盘与RBatch（6h）","TEXT","W05-遥测全链路","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W10-D4 & W6-D3: BatchAndDeadLetterTest,RedisPipelineTest | mvn -pl lab-06-kafka -Dtest=BatchAndDeadLetterTest test && mvn -pl lab-03-mysql-redis -Dtest=RedisPipelineTest test
+【木兰 ContiNew 落地任务】落地离地门禁 + 1s/200条微批刷盘 + 毒丸单条降级死信隔离；热路径全面改用 Redisson RBatch(Pipeline) 批量刷新多机快照与300点环
+【验收标准】W10-D4/W6-D3 双课验收；单条脏数据不阻塞199条正常数据，Redis RTT 合并
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-18T01:30:00+0000","2027-01-18T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","26000","Asia/Shanghai","false","false","","","list","6764b202612190000000001a",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W05-D3] W10-D5 遥测积压 → 实时与历史隔离 + 5秒双源滑窗比对（6h）","TEXT","W05-遥测全链路","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W10-D5: lab-06-kafka/.../w10d5/LagRecoveryTest.java | mvn -pl lab-06-kafka -Dtest=LagRecoveryTest test
+【木兰 ContiNew 落地任务】落地 5 秒滑窗双源插值比对（定时过期驱逐，产 reconcile_summary_json 回写架次）；前端实时推送与历史落库队列隔离防慢库拖垮大屏
+【验收标准】W10-D5 验收；模拟 PG 延迟时前端实时轨迹流畅不卡顿
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-19T01:30:00+0000","2027-01-19T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","27000","Asia/Shanghai","false","false","","","list","6764b202612190000000001b",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W05-D4] W10-D6 遥测全链路 → 实时围栏告警闭环与重启对账（6h）","TEXT","W05-遥测全链路","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W10-D6: lab-06-kafka/.../w10d6/TelemetryPipelineTest.java | mvn -pl lab-06-kafka -Dtest=TelemetryPipelineTest test
+【木兰 ContiNew 落地任务】串通遥测闯入禁飞区→落库 mulan_airspace_alarm→推EMQX；补齐 TaskSortieInternalApi#updateSortieMetrics/recordDjiAlarm；跑 A:3,B:3,A:3,A:1 重启对账
+【验收标准】W10-D6 验收；核心设备上报+告警+指令回执全链路 100% 跑通
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-20T01:30:00+0000","2027-01-20T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","28000","Asia/Shanghai","false","false","","","list","6764b202612190000000001c",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W05-D5] W12-D3 本地消息表 Outbox → mulan_outbox_event 补偿与 ZLM 3 Hook（6h）","TEXT","W05-遥测全链路","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W12-D3: lab-07-distributed-sca/.../w12d3/OutboxRecoveryTest.java | mvn -pl lab-07-distributed-sca -Dtest=OutboxRecoveryTest test
+【木兰 ContiNew 落地任务】落地 ZlmWebhookController 全套3个Hook（/on-publish强校验Secret+整型code=0、/on-stream-changed调洪瑞AI、/on-record-mp4异步流式转存S3写media_asset）；Liquibase建 mulan_outbox_event 补偿表
+【验收标准】W12-D3 验收；ZLM 3 Hook 通且外部失败后 Outbox 自动补偿
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-21T01:30:00+0000","2027-01-21T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","29000","Asia/Shanghai","false","false","","","list","6764b202612190000000001d",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W05-D6] InspectionAlarmController + TaskReportController 全量交付（6h）","TEXT","W05-遥测全链路","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】对照 MULAN_API_DESIGN.md 第三章第4、6节
+【木兰 ContiNew 落地任务】落地 InspectionAlarmController（CRUD+/handle+/stats）与 TaskReportController（CRUD+POST /generate 异步上传S3）；补齐单测过 ./mvnw verify
+【验收标准】mulan-task 全部6个Controller 接口100%写完
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-22T01:30:00+0000","2027-01-22T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","30000","Asia/Shanghai","false","false","","","list","6764b202612190000000001e",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W06-D1] W14-D2 弱网控制 + DjiCloudController 全剩余端点交付（8h）","TEXT","W06-全接口封板","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W14-D2: lab-08-architecture-demo/.../w14d2/OtaRolloutTest.java | mvn -pl lab-08-architecture-demo -Dtest=OtaRolloutTest test
+【木兰 ContiNew 落地任务】落地 RcCredentialController /telemetry/batch（弱网幂等补传不覆盖新快照）+ DjiCloudController /waylines/upload-geojson(KMZ)、/maintain/hms、/firmware&upgrade(强校验无在飞架次)、/logs、/mapping
+【验收标准】W14-D2 验收；DjiCloudController 10组端点全部完工
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-24T01:30:00+0000","2027-01-24T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","31000","Asia/Shanghai","false","false","","","list","6764b202612190000000001f",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W06-D2] W5-D7 分区与归档 → 遥测按月自动建分区与冷分区清理（6h）","TEXT","W06-全接口封板","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W5-D7: lab-03-mysql-redis/.../w5d7/MonthlyArchiveTest.java | mvn -pl lab-03-mysql-redis -Dtest=MonthlyArchiveTest test
+【木兰 ContiNew 落地任务】在 mulan-airspace 实现定时任务：每月提前自动创建下2个月 mulan_flight_telemetry_yyyy_MM 分区，支持超期冷分区 DETACH 归档与清理
+【验收标准】W5-D7 验收；本地实测自动建未来分区且不阻塞在线写入
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-25T01:30:00+0000","2027-01-25T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","32000","Asia/Shanghai","false","false","","","list","6764b2026121900000000020",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W06-D3] W7-D1 循环依赖 + W7-D4 自定义Starter → SnailJob 2大定时任务与条件装配（6h）","TEXT","W06-全接口封板","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W7-D1 & W7-D4: BeanCreationTest,StarterConditionTest | mvn -pl lab-04-spring-boot -Dtest=BeanCreationTest,StarterConditionTest test
+【木兰 ContiNew 落地任务】落地 mulan-task SnailJob 2大任务（①日常周期任务每日幂等克隆工单；②固定机巢到点自动起飞）；为 mulan-iot 外部客户端补齐 @ConditionalOnProperty 条件装配并校验零循环依赖
+【验收标准】W7-D1/D4 双课验收；零外设本地可纯净启动，SnailJob 幂等
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-26T01:30:00+0000","2027-01-26T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","33000","Asia/Shanghai","false","false","","","list","6764b2026121900000000021",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W06-D4] W12-D1 限流 + W12-D5 CosID → @RateLimiter 全平台接入与代码100%封板（6h）","TEXT","W06-全接口封板","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W12-D1 & W12-D5: FlowLimitTest,MonotonicIdentifierTest | mvn -pl lab-07-distributed-sca -Dtest=FlowLimitTest,MonotonicIdentifierTest test
+【木兰 ContiNew 落地任务】复用 ContiNew @RateLimiter 保护 /realtime/grant、/rc/telemetry/batch、/report/generate；精读 CosID 雪花配置；核对 MULAN_API_DESIGN.md 100% 代码完成！
+【验收标准】🎯 春节前两周即完成 100% 业务代码封板！
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-27T01:30:00+0000","2027-01-27T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","34000","Asia/Shanghai","false","false","","","list","6764b2026121900000000022",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W06-D5] W7-D6 服务契约 → 补齐 mulan-airspace/task/iot 全套 JUnit 单测（6h）","TEXT","W06-全接口封板","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W7-D6: lab-04-spring-boot/.../w7d6/ServiceContractTest.java | mvn -pl lab-04-spring-boot -Dtest=ServiceContractTest test
+【木兰 ContiNew 落地任务】对齐 mulan-asset 范本补齐全部核心 Service 单元测试与参数 @Valid 契约校验，执行 ./mvnw compile -Pformat && ./mvnw verify 消灭所有门禁报错
+【验收标准】W7-D6 验收；./mvnw verify 四道门禁+全部单测 100% 绿灯
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-28T01:30:00+0000","2027-01-28T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","35000","Asia/Shanghai","false","false","","","list","6764b2026121900000000023",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W06-D6] W7-D7 监控日志 + W3-D7 线程池监控 → Micrometer 全链路观测（6h）","TEXT","W06-全接口封板","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W7-D7 & W3-D7: ObservableEndpointTest & PoolPressureTest
+【木兰 ContiNew 落地任务】接入 Micrometer（在线机数/遥测吞吐丢弃/指令延迟/全部隔离线程池队列深度/EMQX HealthIndicator），审计所有密钥与回调 Secret 脱敏不打明文
+【验收标准】W7-D7/W3-D7 双课验收；监控指标与健康探针完整可读
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-29T01:30:00+0000","2027-01-29T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","36000","Asia/Shanghai","false","false","","","list","6764b2026121900000000024",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W07-D1] W4-D4 Arthas + W4-D7 堆泄漏 + W2-D3 虚拟线程锁审计（8h）","TEXT","W07-压测调优","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W4-D4/D7 & W2-D3: SlowTraceTest,HeapRetentionTest,LockWaitQueueTest
+【木兰 ContiNew 落地任务】用 Arthas trace 测核心接口基线；将虚拟线程热路径 synchronized 审计替换为 ReentrantLock 防 Pinning；压测 5s 滑窗与会话表验证无堆泄漏
+【验收标准】3课验收；滑窗堆内存平稳无上涨，无虚拟线程 Pinning 隐患
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-01-31T01:30:00+0000","2027-01-31T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","37000","Asia/Shanghai","false","false","","","list","6764b2026121900000000025",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W07-D2] W4-D6 CPU热点 + W4-D3 GC对比 → 空间围栏火焰图与JDK25 ZGC调优（6h）","TEXT","W07-压测调优","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W4-D6 & W4-D3: CpuHotspotTest,GcPauseTest | mvn -pl lab-02-jvm-juc -Dtest=CpuHotspotTest,GcPauseTest test
+【木兰 ContiNew 落地任务】对 check-point 生成火焰图，将生效禁飞区预编译为 JTS PreparedGeometry 缓存压低 CPU；对比 G1 与 Generational ZGC 遥测推送 P99 延迟
+【验收标准】W4-D6/D3 双课验收；围栏点位校验吞吐显著提升
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-01T01:30:00+0000","2027-02-01T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","38000","Asia/Shanghai","false","false","","","list","6764b2026121900000000026",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W07-D3] W5-D6 慢SQL + W10-D7 性能报告 → 百万遥测调优与压测对比（6h）","TEXT","W07-压测调优","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W5-D6 & W10-D7: SlowAlarmQueryTest & BenchmarkEvidenceTest
+【木兰 ContiNew 落地任务】灌入 100万遥测 + 10万告警数据，EXPLAIN (ANALYZE,BUFFERS) 调优慢查询；产出《遥测微批+Redis Pipeline vs 逐条写入》量化压测报告
+【验收标准】W5-D6/W10-D7 双课验收；拿到可写进简历的真实 P95/P99 优化报告
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-02T01:30:00+0000","2027-02-02T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","39000","Asia/Shanghai","false","false","","","list","6764b2026121900000000027",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W07-D4] W11-D3 超时 + W12-D2 熔断 + W14-D1 告警防风暴 → 高可用加固（6h）","TEXT","W07-压测调优","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W11-D3/W12-D2/W14-D1: FeignBudgetTest,BreakAndRestoreTest,AlertDesignTest
+【木兰 ContiNew 落地任务】配齐大疆/ZLM/洪瑞AI HTTP 超时；洪瑞 AI 接入熔断器不阻塞推流录像；落地同机同区 10s 告警防风暴聚合；配 server.shutdown=graceful(W11-D5)
+【验收标准】4课验收；模拟 AI 宕机推流 0 影响，SIGTERM 停机零丢遥测
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-03T01:30:00+0000","2027-02-03T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","40000","Asia/Shanghai","false","false","","","list","6764b2026121900000000028",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W07-D5] 过年前阶段封存 → Nginx网关安全配置与全后端冒烟回归（6h）","TEXT","W07-压测调优","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W11-D4 GatewayPolicyTest + 全后端提交打标
+【木兰 ContiNew 落地任务】完善 docker/nginx/ 与 trusted-proxy-addresses，限定 EMQX/ZLM Webhook 内网访问；跑通 ./mvnw verify 全绿并提交推送，安心放假过春节！
+【验收标准】🎉 过年前整个木兰后端已达准生产态，春节 02/05-02/11 安心休假 7 天！
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-04T01:30:00+0000","2027-02-04T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","41000","Asia/Shanghai","false","false","","","list","6764b2026121900000000029",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W08-D1] 节后开工热身 + 前后端联调（资产台账与 PostGIS 空域审批）（6h）","TEXT","W08-全栈联调","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】启动 mulan-frontend-continew (pnpm dev) 与后端本地联调
+【木兰 ContiNew 落地任务】联调前端资产台账 CRUD/空间查询、空域电子围栏绘制/视口加载/冲突校验与空域审批流，记录并修复接口契约差异
+【验收标准】前端资产与空域模块 100% 联调通过
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-12T01:30:00+0000","2027-02-12T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","42000","Asia/Shanghai","false","false","","","list","6764b202612190000000002a",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W08-D2] 前后端全栈联调（EMQX 实时大屏、轨迹推流与 gap-fill 补帧）（8h）","TEXT","W08-全栈联调","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】联动模拟无人机高频上报 + 前端地图大屏
+【木兰 ContiNew 落地任务】联调 /realtime/grant 短期凭证、EMQX WS 实时轨迹、断线重连 /gap-fill 补帧、实时禁飞区闯入告警弹窗与处置闭环
+【验收标准】大屏流畅展示实时轨迹与毫秒级围栏告警
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-14T01:30:00+0000","2027-02-14T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","43000","Asia/Shanghai","false","false","","","list","6764b202612190000000002b",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W08-D3] 前后端全栈联调（任务起飞、ZLM推流录像、控机与过程回放）（6h）","TEXT","W08-全栈联调","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】端到端业务闭环联调
+【木兰 ContiNew 落地任务】联调任务发布→工单起飞→手飞推流录像→大疆控制指令回执→过程回放 replay→媒体预览与巡检报告下载，清零全部联调 Bug
+【验收标准】前后端核心业务闭环 100% 跑通
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-15T01:30:00+0000","2027-02-15T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","44000","Asia/Shanghai","false","false","","","list","6764b202612190000000002c",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W08-D4] W11-D1/D2/D6/D7 微服务演进认知（面试高频补强）（6h）","TEXT","W08-全栈联调","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】lab-07-distributed-sca: RegistryViewTest,ConfigScopeTest,TwoServiceTraceTest,RetryAmplificationTest
+【木兰 ContiNew 落地任务】结合木兰架构梳理：若未来将 mulan-iot 拆分为独立微服务的 Nacos 注册/配置隔离/TraceId透传/防重试风暴演进方案
+【验收标准】4课验收；沉淀木兰单体→微服务平滑演进架构说明
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-16T01:30:00+0000","2027-02-16T07:30:00+0000","","","3","0","2026-12-19T15:05:00+0000","","45000","Asia/Shanghai","false","false","","","list","6764b202612190000000002d",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W08-D5] W12-D4 Seata vs Outbox + W13-D2 容量估算 → 架构选型文档（6h）","TEXT","W08-全栈联调","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W12-D4 UndoImageTest & W13-D2 CapacityPlanTest
+【木兰 ContiNew 落地任务】产出《木兰低空平台容量估算表》（月分区磁盘/Redis内存/Hikari配额）与《Seata AT vs Outbox 选型取舍》
+【验收标准】W12-D4/W13-D2 验收；形成可答辩的量化容量与选型依据
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-17T01:30:00+0000","2027-02-17T07:30:00+0000","","","3","0","2026-12-19T15:05:00+0000","","46000","Asia/Shanghai","false","false","","","list","6764b202612190000000002e",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W08-D6] W12-D6/D7 故障注入演练与排障手册编写（6h）","TEXT","W08-全栈联调","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W12-D6 DependencyFailureTest & W12-D7 RecoveryGuideTest
+【木兰 ContiNew 落地任务】在本地真实注入 4 类故障（AI宕机/Redis闪断/大疆超时/EMQX重启），沉淀《木兰低空平台生产故障应急排障手册》
+【验收标准】W12-D6/D7 验收；4类故障恢复表现与排障 SOP 完整留证
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-18T01:30:00+0000","2027-02-18T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","47000","Asia/Shanghai","false","false","","","list","6764b202612190000000002f",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W08-D7] R11 空库闭卷重建 → mulan_cloud_verify 零干预跑通（6h）","TEXT","W08-全栈联调","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
 【今日必学 Lab】backend-lab/docs/days/S11-D3.md
-【木兰 ContiNew 落地任务】新建干净数据库 mulan_cloud_verify，完整跑通 Liquibase 初始化 → 全套业务流程冒烟，确认零人工手工补表/改数据依赖
+【木兰 ContiNew 落地任务】新建空库 mulan_cloud_verify，完整验证 Liquibase 初始化 → 全栈冒烟，确保零手工补 SQL 或隐性配置依赖
 【验收标准】空库一键启动并跑通全部核心链路
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-22T12:00:00+0000","2027-02-22T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","46000","Asia/Shanghai","false","false","","","list","6764a202612190000000002e",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W10-D2] R12 故障演练 + W13-D3 部署门禁 → 4类故障注入与生产密钥审计（3h）","TEXT","W10-终验收官","【计划时长】3小时
-【今日必学 Lab】lab-08/src/test/java/com/lab/arch/w13d3/DeploymentGateTest.java | mvn -pl lab-08-architecture-demo -Dtest=DeploymentGateTest test
-【木兰 ContiNew 落地任务】依次演练 4 类故障（AI宕机/Redis闪断/大疆超时/EMQX重启）；核查 application-prod.yml 所有凭据均无默认值强制注入；验证 Docker Compose 与 ./mvnw package 独立部署
-【验收标准】W13-D3 验收；故障恢复符合预期，生产打包与部署零报错
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-24T12:00:00+0000","2027-02-24T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","47000","Asia/Shanghai","false","false","","","list","6764a202612190000000002f",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W10-D3] W14-D4 简历证据 + R13 模拟答辩 → 架构终稿与STAR简历打包（3h）","TEXT","W10-终验收官","【计划时长】3小时
-【今日必学 Lab】lab-08/src/test/java/com/lab/arch/w14d4/EvidenceForResumeTest.java | mvn -pl lab-08-architecture-demo -Dtest=EvidenceForResumeTest test
-【木兰 ContiNew 落地任务】沉淀《木兰低空平台 V4 架构设计与技术取舍终稿》、量化压测证据包与 4 条 STAR 简历亮点，完成 15 分钟白板+追问模拟答辩
-【验收标准】W14-D4 验收；能脱稿用证据讲清项目架构、压测数据与故障兜底
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-26T12:00:00+0000","2027-02-26T15:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","48000","Asia/Shanghai","false","false","","","list","6764a2026121900000000030",""
-"技术进阶","木兰低空平台×Lab 10周冲刺（至2027-03-01）","[W10-D4] 🎯 2027-03-01 截止前正式收官总验收（3h）","TEXT","W10-终验收官","【计划时长】3小时
-【今日必学 Lab】运行 ./mvnw verify 与 git tag v4.2.0-mulan-rc1
-【木兰 ContiNew 落地任务】核对 MULAN_API_DESIGN.md 与 MULAN_10WEEK_SPRINT_PLAN.md 全部打勾，最终跑通 ./mvnw verify 门禁并提交推送正式里程碑版本
-【验收标准】🎉 木兰低空平台后端 + 核心 48 课实战全部收官！
-【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-28T02:00:00+0000","2027-02-28T05:00:00+0000","","","5","0","2026-12-19T15:00:00+0000","","49000","Asia/Shanghai","false","false","","","list","6764a2026121900000000031",""
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-19T01:30:00+0000","2027-02-19T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","48000","Asia/Shanghai","false","false","","","list","6764b2026121900000000030",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W09-D1] W13-D3 部署门禁 + Docker Compose 生产级独立部署验证（8h）","TEXT","W09-部署收官","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W13-D3: lab-08/.../w13d3/DeploymentGateTest.java
+【木兰 ContiNew 落地任务】核查 application-prod.yml 所有密钥无默认值强注入；执行 ./mvnw package 瘦包/胖包打包并用 Docker Compose 跑通整套生产镜像部署
+【验收标准】W13-D3 验收；容器化部署一键拉起，健康检查全绿
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-21T01:30:00+0000","2027-02-21T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","49000","Asia/Shanghai","false","false","","","list","6764b2026121900000000031",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W09-D2] W13-D4/D5/D7 架构设计终稿与 5 大技术取舍沉淀（6h）","TEXT","W09-部署收官","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】lab-08: ArchitectureDraftTest,AvailabilityBudgetTest,DesignReviewTest
+【木兰 ContiNew 落地任务】绘制木兰 V4 最终架构图，沉淀 5 大面试高含金量技术取舍（PG+PostGIS原生分区、遥测微批+Pipeline、模块化单体等）
+【验收标准】3课验收；完成《木兰低空平台 V4 架构终稿》
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-22T01:30:00+0000","2027-02-22T07:30:00+0000","","","3","0","2026-12-19T15:05:00+0000","","50000","Asia/Shanghai","false","false","","","list","6764b2026121900000000032",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W09-D3] W14-D3 综合排障 + W14-D4 简历与证据打包（6h）","TEXT","W09-部署收官","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】lab-08: IncidentTriageTest,EvidenceForResumeTest
+【木兰 ContiNew 落地任务】整理压测报告、慢 SQL EXPLAIN、火焰图、监控截图证据包，提炼 4 条量化 STAR 简历项目亮点
+【验收标准】W14-D3/D4 验收；简历项目描述定稿且每条均有源码与实测支撑
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-24T01:30:00+0000","2027-02-24T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","51000","Asia/Shanghai","false","false","","","list","6764b2026121900000000033",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W09-D4] W14-D5/D6 技术追问与全真模拟面试（R13）（6h）","TEXT","W09-部署收官","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】lab-08: InterviewCoverageTest,MockInterviewTest
+【木兰 ContiNew 落地任务】以木兰低空平台为主项目做 3 分钟介绍 + 15 分钟架构白板 + 30 分钟深度技术追问复盘，补齐薄弱话术
+【验收标准】W14-D5/D6 验收；高频并发/SQL/Redis/MQTT/高可用追问对答如流
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-25T01:30:00+0000","2027-02-25T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","52000","Asia/Shanghai","false","false","","","list","6764b2026121900000000034",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W09-D5] 全仓库最终清扫、文档同步与 ./mvnw verify 终检（6h）","TEXT","W09-部署收官","【当日预算】工作日6h（建议：2h Lab闯关 + 3.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】W14-D7 CourseRetrospectiveTest
+【木兰 ContiNew 落地任务】核对 MULAN_API_DESIGN.md 全部打勾、清理临时文件、跑通最终 ./mvnw verify 与前端 pnpm lint/typecheck/build
+【验收标准】前后端所有门禁 100% 绿灯，文档代码完全一致
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-26T01:30:00+0000","2027-02-26T07:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","53000","Asia/Shanghai","false","false","","","list","6764b2026121900000000035",""
+"技术进阶","木兰低空平台×Lab 冲刺计划（周六休·至2027-03-01）","[W09-D6] 🎯 2027-03-01 截止前正式发版收官（v4.2.0-mulan）（8h）","TEXT","W09-部署收官","【当日预算】周日8h（建议：3h Lab闯关 + 4.5h 木兰落地 + 0.5h 复盘提交）
+【今日必学 Lab】git tag v4.2.0-mulan && 最终推送
+【木兰 ContiNew 落地任务】完成最终里程碑打 Tag 与推送，回顾 10 周成长记录与全部实测资产
+【验收标准】🎉 提前收官！木兰低空平台全栈可用 + 核心 60+ 课扎实掌握！
+【参考文档】docs/MULAN_10WEEK_SPRINT_PLAN.md · docs/MULAN_LAB_LEARNING_MAP.md · docs/MULAN_API_DESIGN.md","N","2027-02-28T01:30:00+0000","2027-02-28T09:30:00+0000","","","5","0","2026-12-19T15:05:00+0000","","54000","Asia/Shanghai","false","false","","","list","6764b2026121900000000036",""
