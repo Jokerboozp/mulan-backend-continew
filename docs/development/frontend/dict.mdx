@@ -1,0 +1,95 @@
+---
+title: 字典使用
+description: 讲解字典数据的后端缓存机制、前端查询键组织与 DictLabelBadge 的颜色渲染映射。
+---
+
+状态、类型这类固定取值集合，数据库存值（如 `1`），页面显示文案（如「启用」），靠字典把两者对上。ContiNew Admin 的字典分两类：数据库字典在「字典管理」页面维护，枚举字典由后端 Java 枚举自动生成，两类走同一个查询接口，前端用同一套查询键消费。
+
+## 后端机制
+
+数据落在两张表：`sys_dict` 保存编码 `code`，`sys_dict_item` 保存主标签 `label`、英文标签 `label_en`、值 `value` 和颜色 `color`。
+
+业务查询走 `GET /system/common/dict/{code}`（`CommonController.listDict`），返回 `LabelValueResp` 数组。自 5.0.0 起，`DictItemServiceImpl.listByDictCode` 在返回前按本次语言选择 `label`，不改变 `value` 的类型、顺序或 `extra` 颜色。
+
+- **枚举字典优先**：启动时扫描 `BaseEnum`，按类名生成编码（如 `NoticeStatusEnum` → `notice_status_enum`）。命中时按请求语言渲染常量描述，不查库。
+- **数据库字典按编码缓存双语原值**：`DictItemCache` 从 Redisson 的本地视图取启用项，热命中不加锁，也不访问 Redis 或数据库。本地未命中时，读取 Redis、回源数据库和回填都在字典专用的跨实例锁内；提交后失效使用同一把锁。这样较早读到的标签不能在失效后重新填入缓存。事务内的读取走当前数据库快照，不回填。
+
+字典项增删改在提交后失效缓存。如果此时 Redis 操作失败，数据库写入仍然成功，不要重复提交。写入节点会记录「字典写入已提交，缓存失效待重试」，在补偿期间直接查库，每 30 秒尝试清除数据库字典缓存。已经在等待回填锁的读取也会在获锁时复核这个标记，不会把失效失败的记录重新发布。其他节点在失效通知到达前仍可能读到旧值。日志出现「字典缓存补失效已完成」后恢复正常缓存读取。
+
+需要重读某个数据库字典时可调 `DELETE /system/dict/cache/{code}`（`system:dict:clearCache`）。这项显式操作失败会直接报错，待 Redis 恢复后可重试。清数据库字典缓存不影响枚举。
+
+<Callout type="info">
+数据库字典与枚举字典编码冲突时枚举优先。自定义枚举想暴露成字典，实现 `BaseEnum` 接口即可，启动时自动注册，编码规则是类名转下划线小写。
+</Callout>
+
+## 前端消费
+
+`listDict(code, locale, signal)` 在 `src/lib/api/common.ts`。把显示语言同时传给查询键和请求：同一编码的中文和英文响应互不覆盖，切换时组件订阅到另一条查询。下面的 Hook 可以直接用于已配置 TanStack Query 的页面：
+
+```tsx
+import { useQuery } from '@tanstack/react-query'
+import { listDict } from '@/lib/api/common'
+import { useI18n } from '@/lib/i18n'
+import { dictKeys } from '@/lib/query-keys'
+
+export function useNoticeTypes() {
+  const { locale } = useI18n()
+  return useQuery({
+    queryKey: dictKeys.code('notice_type', locale),
+    queryFn: ({ signal }) => listDict('notice_type', locale, signal)
+  })
+}
+```
+
+控件原样显示返回的 `label`，提交 `value`；不要把标签再送进 `t()`。有预设选项的组件可参考 `useDictOptions(code, presets)`，其中 `presets(t)` 在当前语言生成兜底标签。编辑字典项后，用 `dictKeys.items()` 失效管理列表，用 `dictKeys.displays()` 失效所有语言的展示查询。
+
+编辑时从 `/system/dict/item` 或 `/system/dict/item/{id}` 读取 `label` 和 `labelEn`；菜单编辑从 `/system/menu/tree` 或 `/system/menu/{id}` 读取 `title` 和 `titleEn`。不要拿选项或 `/auth/user/route` 已翻译的展示值回填主字段。原有 PUT 更新中，省略英文或发 `null` 会保留原译名，主动传空串才清除。
+
+## 渲染与配色
+
+带颜色的标签渲染用 `DictLabelBadge`（定义在 `src/routes/(main)/(app)/system/dict/-components/dict-display.tsx:31`），按字典项的 `color` 字段取色。
+
+| `color` 取值 | 渲染 |
+|:-------------|:-----|
+| `primary` | 主题色标签（`bg-primary/10 text-primary`） |
+| `success` | 成功色（`--status-success` 变量） |
+| `warning` | 警告色（`--status-warning` 变量） |
+| `error` | 错误色（`--destructive` 变量） |
+| `default` | 中性灰（`bg-muted text-muted-foreground`） |
+| `none` 或未设置 | 不渲染标签，纯文本 |
+
+配色映射到 CSS 设计令牌而非固定色值，所以颜色会跟随主题色与亮暗模式一起变。同一组取值在 `DICT_COLOR_OPTIONS`（字典项表单的选项）与 `DICT_COLOR_DOT_CLASSES`（取色圆点）中复用。
+
+```tsx
+import { DictLabelBadge } from './dict-display'
+
+// 字典项列：color 存在且能映射时渲染彩色标签，否则纯文本
+{
+    accessorKey: 'label',
+    cell: ({ row }) => <DictLabelBadge label={row.original.label} color={row.original.color} />
+}
+```
+
+`color` 字段的取值范围就是上表五个色名（`none` 表示显式无色），传入表之外的值同样按纯文本处理，不会报错。
+
+## 新增一个数据库字典
+
+<Steps>
+  <Step>
+    「系统管理 → 字典管理」新增字典，编码按模块语义命名（如 `goods_type`）。
+  </Step>
+  <Step>
+    在字典详情里维护字典项，填名称、值、颜色（颜色从上表的五个色名里选）。
+  </Step>
+  <Step>
+    页面里用 `useDictOptions` 或 `useQuery` + `dictKeys.code` 取用，配 `FilterSelect` 或表单 `options` 渲染；需要彩色标签的场景用 `DictLabelBadge`。
+  </Step>
+</Steps>
+
+## 相关源码
+
+- [src/lib/api/common.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/api/common.ts)：业务字典查询函数
+- [src/lib/api/dict.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/api/dict.ts)：字典管理页的 CRUD 接口
+- [src/lib/query-keys.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/query-keys.ts)：`dictKeys` 查询键工厂
+- [src/routes/(main)/(app)/system/dict/-components/dict-display.tsx](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/routes/(main)/(app)/system/dict/-components/dict-display.tsx)：`DictLabelBadge` 与配色映射
+- [DictItemServiceImpl.java](https://github.com/continew-org/continew-admin/blob/dev/continew-system/src/main/java/top/continew/admin/system/service/impl/DictItemServiceImpl.java)：枚举字典扫描、数据库字典的多级缓存与缓存清理

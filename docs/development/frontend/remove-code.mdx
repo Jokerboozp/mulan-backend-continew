@@ -1,0 +1,42 @@
+---
+title: 移除演示站专用代码
+description: 百度统计与万维广告只在官方演示站的构建里启用，自建实例默认不加载；要从代码里彻底删除时按本页操作。
+---
+
+自建实例默认不启用百度统计和万维广告。只有准备从仓库里彻底删除这两段演示站专用代码时，才需要按本页操作。
+
+两者都由构建变量控制。`.github/workflows/deploy.yml` 构建演示站前端时注入 `VITE_BAIDU_ANALYTICS_ID` 与 `VITE_WWADS_UNIT_ID=359`；普通构建的 `continew-ui/.env.production` 里这两个变量为空，不注入统计脚本，也不渲染广告容器。
+
+## 移除百度统计
+
+1. 删除 `continew-ui/src/scripts/baidu-analytics-script.ts`。
+2. 移除 `continew-ui/vite.config.ts` 中的 `baiduAnalyticsPlugin` 定义、`plugins` 里的调用，以及文件顶部的 import。
+3. 删除 `continew-ui/index.html` 中的 `<!--baidu-analytics-->` 占位。
+4. 删除 `continew-ui/.env.production` 的 `VITE_BAIDU_ANALYTICS_ID`。
+5. 删除 `.github/workflows/deploy.yml` 中 `Build UI` 步骤的 `VITE_BAIDU_ANALYTICS_ID`。
+
+## 移除万维广告
+
+1. 移除侧栏挂载：`continew-ui/src/layouts/sidebar/admin-sidebar.tsx` 中删掉 `SidebarAd` 的导入，以及 `<SidebarFooter>` 里的 `<SidebarAd collapsible={collapsible} />`。
+2. 删除广告组件、可见性判定与用例：
+   - `continew-ui/src/layouts/sidebar/sidebar-ad.tsx`
+   - `continew-ui/src/layouts/sidebar/sidebar-ad-visibility.ts`
+   - `continew-ui/tests/sidebar-ad.test.ts`
+3. 删除 `continew-ui/.env.production` 的 `VITE_WWADS_UNIT_ID`。
+4. 删除 `continew-ui/src/vite-env.d.ts` 的 `VITE_WWADS_UNIT_ID` 声明。
+5. 移除 `continew-ui/vite.config.ts` 的单元 ID 校验。
+6. 删除 `.github/workflows/deploy.yml` 中 `Build UI` 步骤的 `VITE_WWADS_UNIT_ID: '359'`。
+
+最后在 `continew-ui` 下执行 `pnpm check`，格式、lint、类型、单测与构建都通过即完成。
+
+工作台公告前的赞助横幅由 `continew-ui/src/routes/(main)/(app)/dashboard/workplace/-components/workbench-sponsors.tsx` 渲染，移除万维广告时保留它。横幅从官网 `sponsor.json` 读取有图片的当前伙伴，与公众号图片轮播；没有伙伴横幅时只展示公众号图片。
+
+## 移除工作台的 Hub 数据区
+
+工作台的近期提交、Star 趋势与更新日志来自独立的 ContiNew Hub 服务，由 `VITE_WORKBENCH_HUB_URL` 控制；置空（`.env.production` 的默认值）时，这三张卡保留原位，各自在卡内显示空态，不请求 Hub。更新日志的「全部版本」仍可打开发布记录，赞助轮播和公告不受影响。要彻底删掉 Hub 接入：
+
+1. 从 `workplace/route.tsx` 移除 Hub 查询、统计区、更新日志与周期切换状态，保留欢迎区、公告、发布记录链接与赞助轮播。
+2. 删除 `dashboard/workplace/-components/` 下的 `workbench-activity.tsx`、`workbench-stars.tsx`、`workbench-releases.tsx`、`workbench-queries.ts`，以及 `continew-ui/src/lib/api/workbench.ts` 和 `src/lib/query-keys.ts` 的 `workbenchKeys`。赞助轮播仍使用 `workbench-data.ts` 的 `safeHttpUrl` 和 `src/lib/http.ts` 的 `getRaw`，这两处保留；清理 `workbench-data.ts` 中仅供 Hub 使用的类型和函数。
+3. 删除 `continew-ui/.env.development` 的 `VITE_WORKBENCH_HUB_URL` / `VITE_WORKBENCH_HUB_TARGET`、`.env.production` 的 `VITE_WORKBENCH_HUB_URL`，以及 `src/vite-env.d.ts` 里对应的两条声明。如沿用演示站部署流程，一并移除 `.github/workflows/deploy.yml` 的 `Build UI` 步骤中的 Hub 变量及 `scripts/ci/test-workflow-execution.js` 中对应的断言。
+4. 移除 `continew-ui/vite.config.ts` 的 `hubPrefix` 计算与 `/hub` 代理项。
+5. 移除 `continew-ui/tests/workbench.test.ts`、`continew-ui/tests/workbench-panels.test.ts` 与 `continew-ui/e2e/workbench.spec.ts` 中依赖 Hub 的用例，保留链接校验与公告用例。

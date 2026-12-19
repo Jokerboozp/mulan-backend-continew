@@ -1,0 +1,488 @@
+<div align="center">
+  <img src="continew-ui/public/logo.svg" width="72" alt="ContiNew Admin" />
+</div>
+
+<div align="center">
+
+# ContiNew Admin
+
+**持续迭代优化的前后端分离多租户中后台管理系统框架，开箱即用，持续提供舒适的开发体验。**
+
+</div>
+
+<div align="center">
+<a href="https://github.com/continew-org/continew-admin" title="Current Version" target="_blank">
+<img src="https://img.shields.io/badge/SNAPSHOT-v5.0.0-%23ff3f59.svg" alt="Current Version" />
+</a>
+<a href="https://github.com/continew-org/continew-starter" title="ContiNew Starter" target="_blank">
+<img src="https://img.shields.io/badge/ContiNew Starter-3.0.0-%236CB52D.svg" alt="ContiNew Starter" />
+</a>
+<a href="https://spring.io/projects/spring-boot" title="Spring Boot" target="_blank">
+<img src="https://img.shields.io/badge/Spring Boot-4.1.1-%236CB52D.svg?logo=Spring-Boot" alt="Spring Boot" />
+</a>
+<a href="https://github.com/continew-org/continew-admin" title="Open JDK" target="_blank">
+<img src="https://img.shields.io/badge/Open JDK-25-%236CB52D.svg?logo=OpenJDK&logoColor=FFF" alt="Open JDK" />
+</a>
+<a href="https://react.dev/" title="React" target="_blank">
+<img src="https://img.shields.io/badge/React-19.3.1-20232A.svg?logo=react&logoColor=61DAFB" alt="React" />
+</a>
+<a href="https://tailwindcss.com/" title="Tailwind CSS" target="_blank">
+<img src="https://img.shields.io/badge/Tailwind%20CSS-4.3.3-06B6D4.svg?logo=tailwindcss&logoColor=fff" alt="Tailwind CSS" />
+</a>
+<br/>
+<a href="https://github.com/continew-org/continew-admin/blob/dev/LICENSE" title="License" target="_blank">
+<img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="License" />
+</a>
+<a href="https://github.com/continew-org/continew-admin/actions/workflows/ci.yml" title="CI" target="_blank">
+<img src="https://github.com/continew-org/continew-admin/actions/workflows/ci.yml/badge.svg?branch=dev" alt="CI" />
+</a>
+<a href="https://sonarcloud.io/summary/new_code?id=continew-org_continew-admin" title="Sonar Quality Gate" target="_blank">
+<img src="https://sonarcloud.io/api/project_badges/measure?project=continew-org_continew-admin&metric=alert_status" alt="Sonar Quality Gate" />
+</a>
+<a href="https://sonarcloud.io/summary/new_code?id=continew-org_continew-admin" title="Sonar Coverage" target="_blank">
+<img src="https://sonarcloud.io/api/project_badges/measure?project=continew-org_continew-admin&metric=coverage" alt="Sonar Coverage" />
+</a>
+<a href="https://sonarcloud.io/summary/new_code?id=continew-org_continew-admin" title="Sonar Security Rating" target="_blank">
+<img src="https://sonarcloud.io/api/project_badges/measure?project=continew-org_continew-admin&metric=security_rating" alt="Sonar Security Rating" />
+</a>
+<a href="https://sonarcloud.io/summary/new_code?id=continew-org_continew-admin" title="Sonar Maintainability Rating" target="_blank">
+<img src="https://sonarcloud.io/api/project_badges/measure?project=continew-org_continew-admin&metric=sqale_rating" alt="Sonar Maintainability Rating" />
+</a>
+<br/>
+<a href="https://github.com/continew-org/continew-admin" title="GitHub Stars" target="_blank">
+<img src="https://img.shields.io/github/stars/continew-org/continew-admin?style=social" alt="GitHub Stars" />
+</a>
+<a href="https://github.com/continew-org/continew-admin" title="GitHub Forks" target="_blank">
+<img src="https://img.shields.io/github/forks/continew-org/continew-admin?style=social" alt="GitHub Forks" />
+</a>
+<a href="https://atomgit.com/continew/continew-admin" title="AtomGit Stars" target="_blank">
+<img src="https://atomgit.com/continew/continew-admin/star/badge.svg" alt="AtomGit Stars" />
+</a>
+<a href="https://atomgit.com/continew/continew-admin" title="AtomGit Forks" target="_blank">
+<img src="https://atomgit.com/continew/continew-admin/fork/badge.svg" alt="AtomGit Forks" />
+</a>
+<a href="https://gitee.com/continew/continew-admin" title="Gitee Stars" target="_blank">
+<img src="https://gitee.com/continew/continew-admin/badge/star.svg?theme=dark" alt="Gitee Stars" />
+</a>
+<a href="https://gitee.com/continew/continew-admin" title="Gitee Forks" target="_blank">
+<img src="https://gitee.com/continew/continew-admin/badge/fork.svg?theme=dark" alt="Gitee Forks" />
+</a>
+</div>
+
+<div align="center">
+
+📚 [在线文档](https://continew.top/docs/admin) | 🚀 [演示地址](https://continew.top/demo) | 💬 [提交 Issue](https://github.com/continew-org/continew-admin/issues)
+
+</div>
+
+<div align="center">
+  <img src=".image/screenshot-dashboard.png" alt="ContiNew Admin 仪表盘（浅色 / 深色主题）" width="100%" />
+</div>
+
+## 简介
+
+**AI 编程纪元，从 ContiNew & AI Native Coding 开始优雅编码。**
+
+ContiNew Admin（Continue New Admin），页面现代美观，且专注设计与代码细节的 **高质量多租户中后台** 管理系统框架。开箱即用，持续迭代优化，持续提供舒适的开发体验。
+
+当前前端采用 React 19 & shadcn/ui & Tailwind CSS（配合 TanStack Router · Query · Table 与 Vite），后端采用 Spring Boot 4（Java 17+，构建基线 JDK 25）& ContiNew Starter，更多组件见下方[核心技术栈](#核心技术栈)。
+
+我们始终坚信好的产品必然是反复打磨出来的，而在工作中我们受限于客户需求、开发周期等因素，无法深度打磨、重构我们的代码，这也是架构腐烂的根源。所以，我们希望能在业余时间，通过开源社区的力量来打磨出一个好的产品，一个好的实践，一个好的生态。
+
+我们的愿景在于，当你将 ContiNew 系列项目应用到工作场景时，不仅仅是得到效率的提高，更可以得到舒适的开发体验，让更多开发者的编程工作多一点“甜”。
+
+## 项目源码
+
+前端源码位于本仓库 `continew-ui/` 目录，与后端同版本发布。
+
+| 开源平台 | 仓库                                                         |
+| :------ | :----------------------------------------------------------- |
+| GitHub  | [continew-org/continew-admin](https://github.com/continew-org/continew-admin) |
+| AtomGit | [continew/continew-admin](https://atomgit.com/continew/continew-admin) |
+| Gitee   | [continew/continew-admin](https://gitee.com/continew/continew-admin) |
+
+## 项目起源
+
+我热衷于做数据归档，归档后的数据可以提高学习/工作效率，为记忆“减负”，在持续的数据归档中，优质的“沉淀”会带来非匀速、跨越式的学习/工作体验。**数据归档是一件需要持续去做的事情**。
+
+从接触程序代码的第一天，我的程序数据归档也随之开始了，刷过的算法题、笔记、对接各种组件的配置文件，甚至于一些亮眼的样式设计、“如诗”的代码片段。这些数据的沉淀丰富了我的解决方案，提高了我的编程效率，逐渐为各种场景落实成了一个个雏形程序。再后来，我意识到，我归档的这些雏形程序，有一个更为妥贴的名称：**程序框架/脚手架**。
+
+技术的发展，导致这些雏形程序的生命周期很是短暂，它们有别于我归档的其他数据，有时由于工作的原因，没有时间很好的去沉淀它们，在使用时变得越来越不顺手。所以，某段时间，我放弃了维护，而是去采用一些更为成熟的框架。
+
+不过，在陆续几年使用了一些成熟框架后，我前后遇到了一些困难：
+
+1. 代码洁癖想要找到一个**扩展性佳，代码规范良好，开发体验舒适**的框架很不容易，总是差些什么
+2. 项目上手困难或是基础版功能不全，需要的全在专业版，亦或者代码阅读性差，文档收费
+3. 部分解决方案缺失，已有解决方案也过于偏向样板化，无法形成良好的逻辑闭环
+4. 好不容易找到一些相较合适的，没过多久，部分作者可能暂时没法对外发“电”了，随着了解深入，很多 Bug 或新技术趋势还是需要自己研究解决
+
+在工作中，很多想法/设计受限于客户需求、开发工期，必须优先以交付为导向，但一些优秀的实践需要花时间持续进行沉淀，只要我没跳出这个圈子，我还是需要一直去做好程序归档。“种一棵树最好的时间是十年前，其次是现在”，最终，我选择在业余时间更加正视这件事，从头归档沉淀，从添加每一个依赖开始，我希望它能持续的迭代优化、演进，所以我把它命名为 **ContiNew（Continue New）**。并且这次我选择了开源，我希望它不仅仅能吸收我的需求和沉淀，而是依托开源协作模式，及时发现更多的问题，接受更多的可能性，沉淀更优秀的思考，设计。
+
+进入 AI 编程时代，有人说现在已经用不上固定脚手架了，用 AI 很快就能写一个。我认为：对，也不对。对的是，AI 让“人人都有自己的脚手架”变得真正可行，实现和维护都不再是负担，只不过有些人开源、有些人闭源维护而已；不对在哪？——AI 时代，一个好的底座反而更加重要。ContiNew 在 AI 编程时代将立足 AI Native Coding：让 AI 助手基于这套优雅的规范与底座，“写出”更优质的代码。
+
+## 为什么选我们？
+
+> [!TIP]
+> 更为完整的图文描述请查阅[《在线文档》](https://continew.top/docs/admin/why-choose-us)。
+
+**1. 长期稳定：** 自 2022 年 12 月创建、2023 年 3 月发布 v1.0.0，持续迭代优化至今，完整版本记录见 [更新日志](https://github.com/continew-org/continew-admin/blob/dev/CHANGELOG.md)。
+
+**2. 甄选技术栈：** 从流行度、成熟度与发展潜力多维度深度调研甄选，紧跟时代持续升级，不为尝鲜而尝鲜。
+
+**3. Starter 组件：** 基础能力沉淀为 [ContiNew Starter](https://github.com/continew-org/continew-starter) 并[发布至 Maven 中央仓库](https://central.sonatype.com/search?q=continew-starter&namespace=top.continew)，任意 Spring Boot Web 项目皆可直接复用。
+
+**4. CRUD 套件：** 一个注解声明 API 集合，几分钟生成一套完整增删改查接口，树型列表、Excel 导出、字典列表等皆可按需声明开放。
+
+```java
+@Tag(name = "部门管理 API")
+@RestController
+@CrudRequestMapping(value = "/system/dept", api = {Api.TREE, Api.GET, Api.CREATE, Api.UPDATE, Api.DELETE, Api.EXPORT, Api.TREE_DICT})
+public class DeptController extends BaseController<DeptService, DeptResp, DeptDetailResp, DeptQuery, DeptReq> {}
+```
+
+**5. AI 技能集：** 仓库内置 Agent 技能目录（`.agents/skills/`），各 AI 编程助手共用同一事实源、同守一套工程约定，脚手架技能可双端生成开箱即用的增删改查模块，覆盖单表、树表、主从表与图片/文件字段。
+
+**6. 提升开发体验：** 数据填充、SpEL 参数校验、SQL 性能分析、链路追踪、多级缓存（Caffeine + Redis）等通用方案开箱自带。
+
+**7. Almost 最佳规范：** 后端严格遵循阿里巴巴 Java 编码规范，Enforcer、Spotless、Checkstyle、SpotBugs 四道静态门禁随构建执行；前端 oxlint + oxfmt 门禁同样齐备。
+
+**8. 卓越工程化实践：** 模块化工程、`${revision}` 统一版本管理、瘦包/胖包一键切换、配置外置部署、全套 Docker Compose 部署脚本。
+
+**9. 全能业务脚手架：** SaaS 多租户、基于 RBAC 的功能权限与数据权限，认证、消息、文件、公告、系统配置等通用业务开箱即用。
+
+**10. 质量与安全并重：** CI 集成 SonarCloud 静态扫描与 Open Code Review AI 评审，数据库字段加密、JSON 脱敏、RSA 密码加密传输等安全方案开箱自带。
+
+---
+
+由于篇幅有限，且项目正处于高速发展期，更多功能正在持续开发中，敬请关注仓库或加入交流群了解最新动态。统一异常处理、错误处理、基础线程池配置（默认线程参数、线程上下文支持异步传递）等基础特性不再赘述，更多细节优化欢迎克隆代码体验。
+> Talk is cheap, show the code.
+
+## 系统功能
+
+> [!TIP]
+> 更多功能和优化正在赶来💦，最新项目计划、进展请查看 [开发计划](https://continew.top/docs/admin/reference/plan) 和 [更新日志](https://github.com/continew-org/continew-admin/blob/dev/CHANGELOG.md)。
+> 功能不会用？请查看 [功能手册](https://continew.top/docs/admin/manual/system)。
+
+- 仪表盘：汇总核心指标总览、访问趋势、多维分布图表与最新公告，登录后首页直达
+- 个人中心：基础信息修改、密码修改、邮箱/手机号更换（含行为验证码、短信限流等安全处理）、第三方账号绑定/解绑（微信登录）、头像上传
+- 消息中心：站内信统一查阅，支持未读统计、标记已读、删除，消息类型含系统消息与安全消息
+- 用户管理：管理系统用户，包含新增、修改、删除、导入、导出、重置密码、分配角色等功能
+- 角色管理：管理系统用户的功能权限及数据权限，支持分配用户
+- 菜单管理：管理系统菜单及按钮权限，支持多级菜单，动态路由
+- 部门管理：管理系统组织架构，以树形列表展示，支持导出
+- 通知公告：管理系统公告，支持通知范围（所有人、指定用户）、通知方式（系统消息、登录弹窗）、定时发布、置顶设置
+- 文件管理：管理系统文件及文件夹，支持回收站、上传/分片上传、下载、预览（图片、音视频、PDF、Office 文档）、重命名、切换视图（列表、网格）
+- 字典管理：管理系统公用数据字典，例如：消息类型，支持字典标签背景色和排序等配置
+- 系统配置：
+  - 网站配置：提供修改系统标题、Logo、favicon、版权信息等基础配置功能，以方便用户系统与其自身品牌形象保持一致
+  - 安全配置：提供密码策略修改，支持丰富的密码策略设定，包括但不限于 `密码有效期`、`历史密码重复校验次数`、`密码错误锁定账号次数、时间` 等
+  - 登录配置：提供验证码开关等登录相关配置
+  - 邮件配置：提供系统发件箱配置，也支持通过配置文件指定
+  - 短信配置：提供系统短信厂商配置与负载均衡，也支持通过配置文件指定
+  - 存储配置：管理文件存储配置，支持本地存储、兼容 S3 协议对象存储，保存即生效
+  - 客户端配置：多端（PC 端、小程序端等）认证管理，可按端设置不同的 token 有效期，支持可轮换的 Refresh Token 双令牌会话
+- 在线用户：管理当前登录用户，可一键强退下线
+- 日志管理：管理系统登录日志、操作日志，支持查看日志详情（包含请求头、响应头等报文信息）与导出
+- 短信日志：管理系统短信发送日志，支持删除、导出
+- 应用管理：管理第三方应用 AK/SK 密钥对，包含新增、修改、删除、查看密钥、重置密钥等功能，支持设置密钥有效期，凭签名调用开放接口
+- 租户管理：管理租户信息，包含新增、修改、删除、分配角色等功能
+- 租户套餐：管理租户套餐信息及其菜单权限范围
+- 任务管理：基于 Snail Job 的分布式任务调度，支持 Cron（内置常用表达式快捷选择）与固定间隔，支持一键执行
+- 任务日志：管理定时任务执行日志，支持停止、重试
+
+## 核心技术栈
+
+| 名称                                                                                                                                | 版本           | 简介                                                         |
+|:----------------------------------------------------------------------------------------------------------------------------------|:-------------| :----------------------------------------------------------- |
+| <a href="https://react.dev/" target="_blank">React</a>                                                                              | 19.3.1       | 用于构建 Web 与原生交互界面的库，以组件化与声明式视图著称。   |
+| <a href="https://tanstack.com/router/latest" target="_blank">TanStack Router</a>                                                    | 1.170.46     | 全类型安全的文件路由方案，配合 TanStack Query 与 Table 构成数据层三件套。 |
+| <a href="https://tanstack.com/query/latest" target="_blank">TanStack Query</a>                                                      | 5.105.0      | 强大的异步状态管理，覆盖数据获取、缓存与失效重试。           |
+| <a href="https://tanstack.com/table/latest" target="_blank">TanStack Table</a>                                                      | 9.3.1        | 无头表格组件库，为列表页提供排序、筛选与分页能力。           |
+| <a href="https://ui.shadcn.com/" target="_blank">shadcn/ui</a>                                                                     | —            | 可拷贝、可定制的组件分发模式，本项目选用 base-nova 注册表，底层基于 Base UI 与 Tailwind CSS。 |
+| <a href="https://tailwindcss.com/" target="_blank">Tailwind CSS</a>                                                                 | 4.3.3        | 原子化 CSS 框架，通过工具类快速构建界面。                    |
+| <a href="https://www.typescriptlang.org/zh/" target="_blank">TypeScript</a>                                                       | 7.0.2        | 微软开源的编程语言，在 JavaScript 基础上添加静态类型定义。   |
+| <a href="https://vite.dev/" target="_blank">Vite</a>                                                                              | 8.0.5        | 下一代的前端工具链，为开发提供极速响应。                     |
+| [ContiNew Starter](https://github.com/continew-org/continew-starter)                                                              | 3.0.0 | 经过企业实践优化的依赖包与配置封装集合（如 MyBatis-Plus、Sa-Token），统一供给第三方依赖版本，减少手动引入与配置成本。 |
+| <a href="https://spring.io/projects/spring-boot" target="_blank">Spring Boot</a>                                                  | 4.1.1        | 简化 Spring 应用的初始搭建和开发过程，基于“约定优于配置”的理念。（Spring Boot 3.0 开始，要求 Java 17 作为最低版本） |
+| <a href="https://tomcat.apache.org/" target="_blank">Tomcat</a>                                                                   | 11.0.24      | 采用 Java 开发的 Servlet 容器，Spring Boot 4 起内置并作为默认 Web 服务器。 |
+| <a href="https://sa-token.dev33.cn/" target="_blank">Sa-Token + JWT</a>                                                           | 1.46.0       | 轻量级 Java 权限认证框架，让鉴权变得简单、优雅。             |
+| <a href="https://baomidou.com/" target="_blank">MyBatis Plus</a>                                                                  | 3.5.17       | MyBatis 的增强工具，在 MyBatis 的基础上只做增强不做改变，简化开发、提高效率。 |
+| <a href="https://www.kancloud.cn/tracy5546/dynamic-datasource/2264611" target="_blank">dynamic-datasource-spring-boot-starter</a> | 4.6.0        | 基于 Spring Boot 的快速集成多数据源的启动器。                |
+| Hikari                                                                                                                            | 7.0.2        | JDBC 连接池，号称 “史上最快连接池”，SpringBoot 在 2.0 之后，采用的默认数据库连接池就是 Hikari。 |
+| <a href="https://dev.mysql.com/downloads/mysql/" target="_blank">MySQL</a>                                                        | 8.4.13       | 体积小、速度快、总体拥有成本低，是最流行的关系型数据库管理系统之一。 |
+| <a href="https://dev.mysql.com/doc/connector-j/8.0/en/" target="_blank">mysql-connector-j</a>                                     | 9.7.0        | MySQL Java 驱动。                                            |
+| <a href="https://github.com/p6spy/p6spy" target="_blank">P6Spy</a>                                                                | 3.9.1        | SQL 性能分析组件。                                           |
+| <a href="https://github.com/liquibase/liquibase" target="_blank">Liquibase</a>                                                    | 5.0.3        | 用于管理数据库版本，跟踪、管理和应用数据库变化。             |
+| <a href="https://github.com/ben-manes/caffeine" target="_blank">Caffeine</a>                                                       | 3.2.0        | 高性能 Java 本地缓存库，作为本项目多级缓存的 L1（本地）缓存。 |
+| <a href="https://github.com/redisson/redisson/wiki/Redisson%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D" target="_blank">Redisson</a>     | 4.8.0        | 不仅仅是一个 Redis Java 客户端，还提供分布式锁、限流器等具有分布式特性的常用工具。 |
+| <a href="https://redis.io/" target="_blank">Redis</a>                                                                             | 7.2.17       | 高性能的 key-value 数据库。                                  |
+| [Snail Job](https://snailjob.opensnail.com/)                                                                                      | 1.10.0       | 灵活，可靠和快速的分布式任务重试和分布式任务调度平台。       |
+| <a href="https://sms4j.com/" target="_blank">SMS4J</a>                                                                            | 3.3.5        | 短信聚合框架，轻松集成多家短信服务，解决接入多个短信 SDK 的繁琐流程。 |
+| <a href="https://justauth.cn/" target="_blank">Just Auth</a>                                                                      | 1.16.7       | 开箱即用的整合第三方登录的开源组件，脱离繁琐的第三方登录 SDK，让登录变得 So easy！ |
+| <a href="https://github.com/fast-excel/fastexcel" target="_blank">Fast Excel</a>                                                  | 1.3.0        | （由原 EasyExcel 作者创建的新项目）一个基于 Java 的、快速、简洁、解决大文件内存溢出的 Excel 处理工具。 |
+| [AJ-Captcha](https://github.com/anji-plus/captcha)                                                                                | 1.4.0        | Java 行为验证码，包含滑动拼图、文字点选两种方式，UI支持弹出和嵌入两种方式。 |
+| Easy Captcha                                                                                                                      | 1.6.2        | Java 图形验证码，支持 gif、中文、算术等类型，可用于 Java Web、JavaSE 等项目。 |
+| [Crane4j](https://crane4j.cn/)                                                                                                    | 2.10.0       | 一个基于注解的，用于完成一切 “根据 A 的 key 值拿到 B，再把 B 的属性映射到 A” 这类需求的字段填充框架。 |
+| [SpEL Validator](https://spel-validator.sticki.cn/)                                                                               | 0.7.0        | 基于 SpEL 的 jakarta.validation-api 扩展增强包。             |
+| [CosID](https://cosid.ahoo.me/guide/getting-started.html)                                                                         | 4.0.2        | 旨在提供通用、灵活、高性能的分布式 ID 生成器。               |
+| <a href="https://nextdoc4j.top/" target="_blank">NextDoc4j</a>                                                                | 1.5.0        | 现代化 API 文档 UI 工具，全面替代 Swagger UI。 |
+| [OpenFeign](https://springdoc.cn/spring-cloud-openfeign/)                                                                         | 2025.1.3     | Spring Cloud OpenFeign 是一种基于 Spring Cloud 的声明式 REST 客户端，它简化了与 HTTP 服务交互的过程。 |
+| <a href="https://www.hutool.cn/" target="_blank">Hutool</a>                                                                       | 5.8.47       | 小而全的 Java 工具类库，降低相关 API 的学习成本，让 Java 拥有函数式语言般的优雅，也可以“甜甜的”。 |
+| <a href="https://projectlombok.org/" target="_blank">Lombok</a>                                                                   | 1.18.46      | 在 Java 开发过程中用注解的方式，简化了 JavaBean 的编写，避免了冗余和样板式代码，让编写的类更加简洁。 |
+
+## 快速开始
+
+> [!TIP]
+> 更详细的流程，请查看在线文档[《快速开始》](https://continew.top/docs/admin)。
+
+```bash
+# 1.克隆本项目（前后端同仓，前端位于 continew-ui/ 目录）
+git clone https://github.com/continew-org/continew-admin.git
+
+# 2.在 IDE（IntelliJ IDEA/Eclipse）中打开后端项目
+
+# 3.修改配置文件中的数据源、Redis、邮件等配置信息
+#   也可以在 IDE 中直接配置程序启动环境变量
+#   （DB_HOST、DB_PORT、DB_USER、DB_PWD、DB_NAME；REDIS_HOST、REDIS_PORT、REDIS_PWD、REDIS_DB）
+
+# 4.启动程序
+# 启动成功，在控制台末尾会输出 ContiNew Admin service started successfully.
+# 并输出 API 地址及 API 接口文档地址
+
+# 5.启动前端（需要 Node 22）
+cd continew-ui
+corepack enable
+pnpm install
+pnpm dev
+# corepack 按 package.json 的 packageManager 取用锁定的 pnpm 版本
+# 浏览器访问 http://localhost:5173，开发环境经 /api 代理连接本地后端（默认 http://localhost:8000），无需额外配置
+```
+
+## 项目结构
+
+> [!TIP]
+> 后端采用按功能拆分模块的开发方式，下方项目目录结构是按照模块的层次顺序进行介绍的，实际 IDE 中 `continew-common` 模块会因为字母排序原因排在上方。
+
+```
+continew-admin
+├─ continew-server（打包部署模块）
+│  ├─ src
+│  │  ├─ main
+│  │  │  ├─ java/top/continew/admin
+│  │  │  │  ├─ config （配置）
+│  │  │  │  │  ├─ log（操作日志配置）
+│  │  │  │  │  └─ satoken（SaToken 认证配置）
+│  │  │  │  ├─ controller（通用 API，例如：验证码、仪表盘）
+│  │  │  │  ├─ job （定时任务）
+│  │  │  │  └─ ContiNewAdminApplication.java（ContiNew Admin 启动程序）
+│  │  │  └─ resources
+│  │  │     ├─ config（核心配置目录）
+│  │  │     │  ├─ application.yml（通用配置文件）
+│  │  │     │  ├─ application-dev.yml（开发环境配置文件）
+│  │  │     │  └─ application-prod.yml（生产环境配置文件）
+│  │  │     ├─ db/changelog（Liquibase 数据脚本配置目录）
+│  │  │     │  ├─ mysql（MySQL 数据库初始 SQL 脚本目录）
+│  │  │     │  ├─ postgresql（PostgreSQL 数据库初始 SQL 脚本目录）
+│  │  │     │  └─ db.changelog-master.yaml（Liquibase 变更记录文件）
+│  │  │     ├─ templates（模板配置目录，例如：邮件模板、导入模板）
+│  │  │     ├─ banner.txt（Banner 配置文件）
+│  │  │     └─ logback-spring.xml（日志配置文件）
+│  │  └─ test（测试相关代码目录）
+│  └─ pom.xml（包含打包相关配置）
+├─ continew-system（系统管理模块，存放系统管理相关业务功能，例如：部门管理、角色管理、用户管理等）
+│  ├─ src
+│  │  ├─ main
+│  │  │  ├─ java/top/continew/admin
+│  │  │  │  ├─ auth（系统认证相关业务）
+│  │  │  │  │  ├─ controller（系统认证相关 API）
+│  │  │  │  │  ├─ service（系统认证相关业务接口及实现类）
+│  │  │  │  │  ├─ handler（系统认证相关登录处理器）
+│  │  │  │  │  ├─ model（系统认证相关模型）
+│  │  │  │  │  │  ├─ query（系统认证相关查询条件）
+│  │  │  │  │  │  ├─ req（系统认证相关请求参数（Request））
+│  │  │  │  │  │  └─ resp（系统认证相关响应参数（Response））
+│  │  │  │  │  ├─ enums（系统认证相关枚举）
+│  │  │  │  │  ├─ constant（系统认证相关常量）
+│  │  │  │  │  └─ config（系统认证相关配置）
+│  │  │  │  └─ system（系统管理相关业务）
+│  │  │  │     ├─ api（系统管理相关公共业务 API 实现）
+│  │  │  │     ├─ controller（系统管理相关 API）
+│  │  │  │     ├─ service（系统管理相关业务接口及实现类）
+│  │  │  │     ├─ mapper（系统管理相关 Mapper）
+│  │  │  │     ├─ model（系统管理相关模型）
+│  │  │  │     │  ├─ entity（系统管理相关实体）
+│  │  │  │     │  ├─ query（系统管理相关查询条件）
+│  │  │  │     │  ├─ req（系统管理相关请求参数（Request））
+│  │  │  │     │  └─ resp（系统管理相关响应参数（Response））
+│  │  │  │     ├─ enums（系统管理相关枚举）
+│  │  │  │     ├─ constant（系统管理相关常量）
+│  │  │  │     ├─ util（系统管理相关工具类）
+│  │  │  │     ├─ validation（系统管理相关参数校验工具类）
+│  │  │  │     ├─ container（系统管理相关 Crane4j 数据填充容器配置）
+│  │  │  │     └─ config（系统管理相关配置）
+│  │  │  └─ resources
+│  │  │     └─ mapper（系统管理相关 Mapper XML 文件目录）
+│  │  └─ test（测试相关代码目录）
+│  └─ pom.xml
+├─ continew-plugin（插件模块，存放能力开放、租户、任务调度等扩展模块，后续会进行插件化改造）
+│  ├─ continew-plugin-open（能力开放插件模块）
+│  │  ├─ src
+│  │  │  ├─ main/java/top/continew/admin/open
+│  │  │  │  ├─ controller（能力开放相关 API）
+│  │  │  │  ├─ service（能力开放相关业务接口及实现类）
+│  │  │  │  ├─ mapper（能力开放相关 Mapper）
+│  │  │  │  ├─ model（能力开放相关模型）
+│  │  │  │  │  ├─ entity（能力开放相关实体）
+│  │  │  │  │  ├─ query（能力开放相关查询条件）
+│  │  │  │  │  ├─ req（能力开放相关请求参数（Request））
+│  │  │  │  │  └─ resp（能力开放相关响应参数（Response））
+│  │  │  │  ├─ sign（能力开放相关 API 参数签名算法）
+│  │  │  │  ├─ handler（能力开放相关处理器）
+│  │  │  │  ├─ util（能力开放相关工具类）
+│  │  │  │  └─ config（能力开放相关配置）
+│  │  │  └─ test（测试相关代码目录）
+│  │  └─ pom.xml
+│  ├─ continew-plugin-tenant（租户插件模块）
+│  │  ├─ src
+│  │  │  ├─ main/java/top/continew/admin/tenant
+│  │  │  │  ├─ api（租户相关公共业务 API 实现）
+│  │  │  │  ├─ controller（租户相关 API）
+│  │  │  │  ├─ service（租户相关业务接口及实现类）
+│  │  │  │  ├─ mapper（租户相关 Mapper）
+│  │  │  │  ├─ model（租户相关模型）
+│  │  │  │  │  ├─ entity（租户相关实体）
+│  │  │  │  │  ├─ query（租户相关查询条件）
+│  │  │  │  │  ├─ req（租户相关请求参数（Request））
+│  │  │  │  │  └─ resp（租户相关响应参数（Response））
+│  │  │  │  ├─ enums（租户相关枚举）
+│  │  │  │  ├─ constant（租户相关常量类）
+│  │  │  │  ├─ util（租户相关工具类）
+│  │  │  │  └─ config（租户相关配置）
+│  │  │  └─ test（测试相关代码目录）
+│  │  └─ pom.xml
+│  ├─ continew-plugin-schedule（任务调度插件模块）
+│  │  ├─ src
+│  │  │  ├─ main/java/top/continew/admin/schedule
+│  │  │  │  ├─ controller（任务调度相关 API）
+│  │  │  │  ├─ service（任务调度相关业务接口及实现类）
+│  │  │  │  ├─ api（任务调度中心相关 Feign API）
+│  │  │  │  ├─ model（任务调度相关模型）
+│  │  │  │  │  ├─ query（任务调度相关查询条件）
+│  │  │  │  │  ├─ req（任务调度相关请求参数（Request））
+│  │  │  │  │  └─ resp（任务调度相关响应参数（Response））
+│  │  │  │  ├─ enums（任务调度相关枚举）
+│  │  │  │  ├─ constant（任务调度相关常量类）
+│  │  │  │  ├─ exception（任务调度相关异常）
+│  │  │  │  ├─ annotation（任务调度相关注解）
+│  │  │  │  └─ config（任务调度相关配置）
+│  │  │  └─ test（测试相关代码目录）
+│  │  └─ pom.xml
+│  └─ pom.xml
+├─ continew-common（公共模块，存放公共基类、公共工具类、公共配置等）
+│  ├─ src
+│  │  ├─ main/java/top/continew/admin/common
+│  │  │  ├─ api（公共业务 API 定义）
+│  │  │  ├─ base（公共基类）
+│  │  │  │  ├─ controller（控制器基类）
+│  │  │  │  ├─ mapper（Mapper 接口基类）
+│  │  │  │  ├─ model（公共模型）
+│  │  │  │  │  ├─ entity（实体基类）
+│  │  │  │  │  └─ resp（列表、详情响应基类）
+│  │  │  │  └─ service（业务接口及实现基类）
+│  │  │  ├─ model（公共模型）
+│  │  │  │  ├─ dto（公共数据传输对象（DTO））
+│  │  │  │  └─ req（公共请求参数（Request））
+│  │  │  ├─ context（公共上下文）
+│  │  │  ├─ enums（公共枚举）
+│  │  │  ├─ exception（公共异常）
+│  │  │  ├─ constant（公共常量类）
+│  │  │  ├─ util（公共工具类）
+│  │  │  └─ config（公共配置）
+│  │  │    ├─ crud（CRUD 配置）
+│  │  │    ├─ mybatis（MyBatis Plus 配置）
+│  │  │    ├─ doc（接口文档配置）
+│  │  │    ├─ excel（Excel 配置）
+│  │  │    └─ exception（全局异常处理）
+│  │  └─ test（测试相关代码目录）
+│  └─ pom.xml
+├─ continew-tests（集中测试模块，依赖所有被测模块，存放上下文加载等集成测试）
+├─ continew-ui（前端模块，React 19 + Vite 8 + TanStack + shadcn/ui + Tailwind CSS + pnpm，目录职责见 continew-ui/AGENTS.md）
+├─ docs（官方文档源目录，经官网构建渲染为 /docs/admin/*）
+├─ .github（GitHub 相关配置目录：工作流、Issue/PR 模板）
+├─ .agents（Agent 技能目录，供各 AI 编程智能体共用）
+├─ .idea
+│  └─ icon.png（IDEA 项目图标，实际开发时直接删除）
+├─ .image（截图目录，实际开发时直接删除）
+├─ .mvn（Maven Wrapper 配置目录）
+├─ scripts（CI 与测试辅助脚本目录）
+├─ style（代码风格配置目录：Spotless/Checkstyle/IDEA 配置等，详见 style/STYLE.md）
+├─ .gitignore（Git 忽略文件相关配置文件）
+├─ docker（项目部署相关配置目录，实际开发时可备份后直接删除）
+├─ LICENSE（开源协议文件）
+├─ CHANGELOG.md（更新日志文件，实际开发时直接删除）
+├─ CODE_OF_CONDUCT.md（贡献者行为准则）
+├─ CONTRIBUTING.md（贡献指南）
+├─ SECURITY.md（安全策略）
+├─ README.md（项目 README 文件，实际开发时替换为真实内容）
+├─ lombok.config（Lombok 全局配置文件）
+├─ mvnw / mvnw.cmd（Maven Wrapper 脚本，锁定 Maven 3.9.16）
+└─ pom.xml（包含版本锁定及全局插件相关配置）
+```
+
+## 参与贡献
+
+ContiNew（Continue New）系列项目致力于通过持续迭代，为开发者提供舒适的开发体验。作为 OpenContiNew 开源社区，我们的初衷是希望通过开源协作模式，提升技术透明度、放大集体智慧、共创优秀实践，源源不断地为企业级项目开发提供助力。
+
+我们诚挚邀请广大社区用户为 ContiNew 项目贡献力量，贡献并不仅限于写代码，以下方式都非常欢迎：
+
+- 🐛 报告 Bug：提交 Issue 时请附上版本号、复现步骤与错误日志（[Issue 表单](https://github.com/continew-org/continew-admin/issues/new/choose)）
+- 💡 建议功能：描述使用场景与期望效果
+- 📖 改进文档：修复错别字、完善说明、补充使用示例
+- 👀 审查 PR：帮助我们审查其他贡献者的 [Pull Request](https://github.com/continew-org/continew-admin/pulls)
+- 💻 编写代码：修复 Bug、开发新功能、提升性能
+
+> [!IMPORTANT]
+> 安全漏洞请勿通过公开 Issue 反馈，请参阅 [安全策略](SECURITY.md) 通过 GitHub 安全通告负责任地披露。
+
+完整的贡献流程（环境准备、门禁自检、commit 规范、CLA 签署等）请查阅 [贡献指南](CONTRIBUTING.md)。
+
+### 分支说明
+
+ContiNew 系列项目采用清晰的分支策略，确保开发与维护有序进行。提交 PR 前，请确认目标分支是否处于活跃维护状态，版本支持情况请查看 [升级指南](https://continew.top/docs/admin/guide/upgrade)。
+
+| 分支  | 说明                                                         |
+| ----- | ------------------------------------------------------------ |
+| dev   | 开发分支，用于下个大版本的 SNAPSHOT 开发，接受新功能或功能优化 PR |
+| x.x.x | 维护分支，用于特定版本（如 vx.x.x）的 bug 修复，仅接受已有功能的修复 PR，不接受新功能 |
+
+## 反馈交流
+
+感谢您对 ContiNew 开源项目的关注与支持！我们非常重视每一位用户的反馈和建议，这是推动项目不断进步的动力。 欢迎扫描下方二维码加入我们的官方交流群，与项目维护团队及其他大佬用户实时交流探讨。
+
+- 与项目核心团队直接沟通，获取第一手项目动态
+- 解决使用过程中遇到的问题，分享经验心得
+- 参与功能讨论和需求收集，影响项目未来发展
+- 结识志同道合的技术爱好者，扩展人脉圈
+
+<div align="left">
+  <img src=".image/qrcode.jpg" alt="二维码" height="230px" />
+</div>
+
+## 鸣谢
+
+感谢参与贡献的每一位小伙伴🥰
+
+<a href="https://github.com/continew-org/continew-admin/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=continew-org/continew-admin" alt="contributors" />
+</a>
+
+### 特别鸣谢
+
+- 感谢 <a href="https://www.jetbrains.com/" target="_blank">JetBrains</a> 为本项目提供的 <a href="https://jb.gg/OpenSourceSupport" target="_blank">非商业开源软件开发授权</a>
+- 感谢 <a href="https://github.com/baomidou/mybatis-plus" target="_blank">MyBatis Plus</a>、<a href="https://github.com/dromara/sa-token" target="_blank">Sa-Token</a>、<a href="https://github.com/ben-manes/caffeine" target="_blank">Caffeine</a>、<a href="https://github.com/opengoofy/crane4j" target="_blank">Crane4j</a>、<a href="https://nextdoc4j.top/" target="_blank">NextDoc4j</a>、<a href="https://github.com/dromara/hutool" target="_blank">Hutool</a> 等核心开源组件作者，为国内开源生态作出的贡献
+- 感谢项目使用到或未使用到的每一款开源组件，致敬各位开源先驱 :fire:
+
+## License
+
+- 遵循 <a href="https://github.com/continew-org/continew-admin/blob/dev/LICENSE" target="_blank">Apache-2.0</a> 开源许可协议
+- Copyright © 2022-present <a href="https://github.com/Charles7c" target="_blank">Charles7c</a>

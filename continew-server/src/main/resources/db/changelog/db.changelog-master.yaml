@@ -1,0 +1,20 @@
+databaseChangeLog:
+  # PostgreSQL + PostGIS（木兰重构版默认数据源，ContiNew 5.0 / Spring Boot 4.1）
+  - include:
+      file: db/changelog/postgresql/main_table.sql
+  - include:
+      file: db/changelog/postgresql/main_data.sql
+  - include:
+      file: db/changelog/postgresql/plugin/plugin_open.sql
+  - include:
+      file: db/changelog/postgresql/plugin/plugin_tenant.sql
+  - include:
+      file: db/changelog/postgresql/plugin/plugin_schedule.sql
+  - include:
+      file: db/changelog/postgresql/plugin/plugin_generator_removal.sql
+  - include:
+      file: db/changelog/postgresql/i18n.sql
+  - include:
+      file: db/changelog/postgresql/mulan/mulan_postgis_schema.sql
+  - include:
+      file: db/changelog/postgresql/mulan/mulan_menu_data.sql

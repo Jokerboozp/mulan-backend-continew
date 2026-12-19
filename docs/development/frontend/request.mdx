@@ -1,0 +1,190 @@
+---
+title: HTTP 请求
+description: 讲解前端请求封装（src/lib/http.ts）的统一约定，包括请求地址分流、请求头注入、401 刷新重试与错误提示。
+---
+
+新增接口或排查一个请求为什么没带 Token、为什么弹了「登录状态已失效」时，读这页。前端所有接口请求都经过 `src/lib/http.ts` 的封装对象发出，业务代码不直接调 `fetch`。这一层统一处理请求地址、请求头注入、双令牌刷新、错误提示四件事。
+
+## 基本用法
+
+API 定义集中在 `src/lib/api/` 下，按后端模块分文件（`auth.ts`、`user.ts`、`dict.ts`、`role.ts` 等）。每个文件从 `@/lib/http` 导入封装对象，用 `get` / `post` / `put` / `patch` / `del` 拼出接口函数。
+
+```ts
+// src/lib/api/goods.ts（结构摘自 lib/api/dict.ts，实体做了改名）
+import { http } from '@/lib/http'
+import type { PageResp } from './types'
+
+export type GoodsPageQuery = {
+  name?: string
+  page: number
+  size: number
+}
+
+export interface GoodsResp {
+  id: string | number
+  name: string
+  status: 1 | 2
+}
+
+export function listGoods(query: GoodsPageQuery, signal?: AbortSignal) {
+  return http.get<PageResp<GoodsResp>>('/example/goods', { query, signal })
+}
+
+export function createGoods(body: { name: string; status: 1 | 2 }) {
+  return http.post('/example/goods', body)
+}
+
+export function deleteGoods(id: string | number) {
+  return http.del('/example/goods', { body: { ids: [id] } })
+}
+```
+
+封装对象的方法如下（`src/lib/http.ts:381`）。
+
+| 方法 | 说明 |
+|:-----|:-----|
+| `get` / `post` / `put` / `patch` / `del` | 常规请求，泛型标注响应类型，成功时已解包到 `data` 字段 |
+| `downloadFile` | 文件下载：解析 `Content-Disposition` 文件名，401 时先刷新再重试一次 |
+| `getRaw` | 匿名外部 GET，响应体即业务数据；不注入会话头、不刷新令牌，见下文「匿名外部服务」 |
+
+成功响应直接返回 `ApiResponse.data`，页面拿到的已经是业务数据；失败时抛 `ApiError`（`src/lib/http.ts:44`），携带 `code`（后端业务码）、`status`（HTTP 状态）与 `notified`（是否已弹过提示）三个字段。
+
+后端统一响应结构由 Starter 全局响应封装：`{ success, code, msg, data, timestamp }`。业务失败返回 HTTP 200 加 `success: false`，封装检查 `success` 字段后抛错；Access Token 过期返回 HTTP 401，走刷新流程（见下文）。
+
+## 请求地址与超时
+
+`BASE_URL` 在 `src/lib/http.ts:13` 合成：
+
+```ts
+const BASE_URL = (import.meta.env.VITE_API_PREFIX || import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+```
+
+开发环境取 `VITE_API_PREFIX`（默认 `/api`），请求先打到同源前缀，再由 `vite.config.ts` 的 `server.proxy` 转发到 `VITE_API_BASE_URL` 并剥掉前缀。同源的意义在于让后端写入的 HttpOnly Refresh Token Cookie 是第一方 Cookie，刷新流程不需要额外配置。生产环境不设置前缀变量，请求直连 `VITE_API_BASE_URL` 的完整域名，跨域由后端 CORS 配置放开。取值见[环境变量参考](/docs/admin/reference/environment)。
+
+请求超时 30 秒（`REQUEST_TIMEOUT_MS`，`src/lib/http.ts:14`），用 `AbortSignal.timeout` 实现；调用方传入的 `signal` 与超时信号经 `AbortSignal.any` 叠加，两者任一触发都会取消请求。
+
+## 请求头注入
+
+`buildHeaders` 给 Admin 请求设置 `Accept-Language`，值为当前界面语言；调用方显式传入的同名头会保留。登录、刷新重试和登出也使用这个约定。
+
+`Content-Type: application/json`，`FormData` 请求体除外。`Authorization` 取 `auth-session.ts` 的 Access Token，拼成 `Bearer <token>`。`X-Tenant-Id` 取登录响应写入的租户 ID，租户 ID 存在时注入，对应后端多租户插件的行级隔离。
+
+三类路径例外（`TENANT_FREE_PATHS`，`src/lib/http.ts:19`）：`/auth/login`、`/auth/refresh`、`/auth/logout` 不携带 `X-Tenant-Id`，这些请求要么以服务端 Refresh Session 为准，要么以用户显式输入的租户编码为准。账号登录的租户编码走另一个头，由接口函数显式传入（`src/lib/api/auth.ts:18`）：
+
+```ts
+export function login(req: AccountLoginReq, tenantCode?: string) {
+  return http.post<LoginResp>('/auth/login', req, {
+    headers: tenantCode ? { 'X-Tenant-Code': tenantCode } : undefined,
+    skipAuthRefresh: true,
+    silent: true
+  })
+}
+```
+
+登录密码在调用前经 `src/lib/crypto.ts` 的 `encryptByRsa` 用 `VITE_APP_RSA_PUBLIC_KEY` 加密（PKCS#1 v1.5 填充，与后端私钥配对）。
+
+## 请求语言
+
+自 5.0.0 起，Admin 接口支持 `zh-CN` 和 `en-US`，也接受 `zh`、`en`、下划线写法及大小写变体。界面语言保存在浏览器本地，不跟账号走；请求按以下顺序选语言：
+
+1. 非空的 `?locale=` 只覆盖这一次请求。不支持的显式值（如 `fr`）直接回退简体中文；空白参数按未指定处理。
+2. `Accept-Language` 中受支持且 `q` 大于零的语言，权重高的优先。同一种语言先看地区标记，再看泛语言和 `*`。例如 `en;q=1,en-US;q=0,zh;q=0.5` 选中文：`en-US` 已被明确排除。
+3. 都未命中时用简体中文，不取服务器操作系统的语言。
+
+`buildHeaders` 为每个 Admin 请求注入当前界面语言的 `Accept-Language`，因此不传 `locale` 的请求自然使用界面语言；需要固定语言时再显式传 `?locale=`，不要给普通业务请求统一追加该参数。
+
+语言选择只存在浏览器的 `continew.locale`，登录前后是同一份：匿名页切换立即生效，登录沿用该选择，退出也不清除。菜单按「账号、租户、语言」缓存，字典按「编码、语言」缓存；换号、切换租户或切换语言后不复用旧缓存，查询函数显式传入该查询键中的语言，避免慢响应写进另一种语言的缓存。外站 `getRaw` 不经 Admin 的 `buildHeaders`，不会注入界面语言头。
+
+## 会话与令牌存储
+
+勾选「记住我」时，Access Token 和租户 ID 写进 localStorage；取消勾选则写进 sessionStorage。键名分别是 `continew.access-token` 和 `continew.tenant-id`。自 5.0.0 起，`continew.session-owner` 记录非秘密的会话 ID：新标签可以恢复记住的登录，已登录的标签重新加载时只恢复自己的会话。另一标签换号后，旧标签退出到登录页。Refresh Token 仍只在 HttpOnly Cookie 中，前端不读取它。
+
+可恢复的会话会在保存或首次恢复时，在 localStorage 为自己的会话 ID 预留撤销标记；空间不足时，新登录只在当前页面有效。主动退出或确认会话失效只需缩短已有标记。即使随后关闭页面、共享令牌还没清理，新标签也不会恢复这次登录，其他标签不能再用它续期。同一账号重新登录会取得新的会话 ID；新登录会清除旧会话的标记。标记只限制本浏览器恢复会话，不能代替服务端鉴权。
+
+换号、切换租户或退出时，请求层先移除本页全部查询缓存并取消进行中的查询，再对外发布新的身份。消息列表、未读公告和菜单不会显示上一账号的缓存。每个请求还会比对发起时的 `authGeneration`，不接收上一会话迟到的响应。
+
+自 5.0.0 起，工作台欢迎区从认证 store 读取 `GET /auth/user/info` 返回的 `loginIp` 和 `loginTime`。后端用当前 Access Token 的 SID 查询会话，分别取登录 IP 和会话创建时间。刷新令牌不会改变这个时间；缺失的值在页面上显示为「—」。展示这两项不需要请求在线用户列表，也不需要在线用户管理权限。
+
+## 401 处理与双令牌刷新
+
+自动续期需要浏览器提供 Web Locks API（`navigator.locks`，通常在 HTTPS 或 localhost 下可用）。没有这项能力时仍可主动登录，在 Access Token 有效期内正常使用；需要续期时只分离当前标签，提示重新登录，不发刷新或注销请求。已有的其他标签保留会话和菜单缓存。匿名页请求被拒不会写入分离标记，之后仍可恢复另一个标签记住的登录。
+
+登录和续期最多等待同源锁 30 秒。等锁超时会提示请求超时，不发出排队的登录或续期请求。如果等待期间本标签已退出或换号，排队的登录会提示「登录状态已变更」，不会覆盖新账号。
+
+支持 Web Locks 时，首次 401 按以下顺序处理：
+
+<Steps>
+  <Step>
+    首次 401 时，只有仍持有该浏览器会话的标签才请求 `POST /auth/refresh`。浏览器带上 HttpOnly Cookie，请求体的 `expectedSessionId` 限制本次可以轮换的会话。一个标签内并发的 401 等待同一个刷新结果。
+  </Step>
+  <Step>
+    返回令牌的会话 ID 和租户与当前标签均一致时，写回新的 Access Token，原请求最多重发一次。
+  </Step>
+  <Step>
+    刷新返回 401、403 或会话已更换时，只退出本地界面。断网、429 或服务暂不可用不等于账号已退出：请求报错，保留本地会话，稍后可以重试。自动恢复失败不会发送 `POST /auth/logout`。
+  </Step>
+</Steps>
+
+会话失效回调在 `auth-provider.tsx` 注册：清空本地身份与页签，提示后跳转 `/auth/login`，并带上当前地址作为 `redirect` 参数。
+
+主动点「退出登录」才向服务端撤销会话。支持 Web Locks 时，登录和续期在同一把同源锁内读取响应体、复核或写入归属并保存令牌。退出用同一把锁复核 Cookie 归属；归属不明或没有 Web Locks 时，只发送本标签持有的 Bearer，不携带 Cookie。来源校验通过后，损坏的刷新凭据不会阻止撤销已认证的 Bearer，也不会清掉另一会话的 Cookie。退出请求未能确认时，页面仍退出本地账号，并提示服务端结果未确认。
+
+退出时先按会话 ID 标记旧登录不可恢复，再在同源锁内核对并清理共享令牌和租户信息。如果其他标签已经登录新会话，保留新会话的凭据。没有 Web Locks 时只标记旧会话失效，不删除可能已被其他标签替换的共享凭据。
+
+`skipAuthRefresh: true` 的接口遇到 401 不发起续期。登录失败由登录页处理；退出请求使用操作开始时的 Bearer，不使用后来登录的凭据。
+
+## 403 处理
+
+HTTP 403 触发 `forbiddenHandler`（`src/lib/http.ts:293`），回调在 `auth-provider.tsx:58` 注册，把页面替换到 `/unauthorized`。文件下载的 403 走同一回调。
+
+## 错误提示
+
+响应体里的 `msg` / `message` 优先，按服务端原文展示，不经过前端翻译。缺少消息时才按 HTTP 状态选择本地语义键（如 `http.forbidden`），用当前界面语言显示。提示经 `src/components/ui/toast` 弹出，`ApiError.notified` 标记防止同一条错误重复弹。
+
+请求层之外手动上报错误用 `reportError`：已弹过提示的错误不再重复弹，其余兜底「操作失败，请重试」。`silent: true` 可以让单个接口不自动弹提示（登录失败由登录页自己刷新验证码并提示，就用这个选项）。
+
+网络层失败提示「网络连接失败，请检查您的网络」。调用方主动取消的请求（React Query 换键或卸载时中止）原样抛出，不当网络故障弹提示。
+
+`downloadFile` 对失败的下载做了两步兜底：响应是 JSON 时按业务错误解析 `msg` 并抛出，避免错误被当文件吞掉；响应正常时从 `Content-Disposition` 解析文件名（兼容 `filename*=UTF-8''` 与带引号两种格式）。
+
+## 匿名外部服务
+
+工作台的 Hub 数据（近期提交、Star 趋势、更新日志）不是 Admin 自己的接口：它对匿名请求返回裸 JSON，不套 `{ success, data }`，也不认 Admin 的令牌。这类请求用 `src/lib/http.ts` 的 `getRaw(path, { baseUrl, query, signal, onResponse })`，不要自己写 `fetch`。
+
+`getRaw` 保留了超时、`AbortSignal` 叠加与静默失败三条约定，去掉了仅对 Admin 有意义的四件事：不注入 `Authorization` / `X-Tenant-Id`，`credentials: 'omit'`，401 不触发刷新，403 不跳无权限页。`onResponse` 回传原始 `Response`，用于读取 `X-Data-Source` 这类非响应体信息。工作台在面板下方统一列出返回 `X-Data-Source: mock` 的面板；三个 Hub 接口都没有返回 `mock` 时不显示「示例数据」。接口定义与类型在 `src/lib/api/workbench.ts`，服务地址只从 `VITE_WORKBENCH_HUB_URL` 读取。
+
+工作台的 Star 趋势请求 `GET /api/workbench/stars?range=6m&granularity=day`，按日绘制、按月标注横轴。请求 30 天的 Star 数据只传 `range=30d`。「近期提交」接口只传所选的 `range`（`30d` 或 `6m`），不接受 `granularity`；切换提交周期不会重新请求 Star 数据。
+
+Star 卡头显示最近一次完整采样的 `latest.totalStars`，悬停可查看精确总数与采样时间 `latest.sampledAt`。`latest` 为 `null` 或缺失时显示 `—`，实测为零时显示 `0`。日末历史记录以细线连接，缺测日断线；悬停在曲线上可查看当天的数值。图中按 `latest.sampledAt` 标出「最新实测」，不把日间读数写入历史。只有最新采样时显示一个点；没有可画的采样或历史记录时显示空态。
+
+贡献榜从 Hub 返回的 `authorId` 识别 GitHub 账号。只有形如 `github:<login>` 且登录名合法的标识才生成主页链接，点击头像或名称在新标签页打开。`unlinked` 和无法识别的标识只展示头像和名称，不根据显示名推断账号。
+
+## TanStack Query 缓存约定
+
+列表与详情的请求、缓存、失效由 TanStack Query 管理，请求封装只负责单次 HTTP 行为。全局默认值在 `src/lib/query-client.ts`：`staleTime` 5 分钟，窗口聚焦、重连、组件重挂载都不触发自动重新请求，刷新由工具栏的刷新按钮显式触发；查询失败最多重试 1 次，Mutation 不重试。详情抽屉打开必须展示最新数据，对应的 `DETAIL_STALE_TIME_MS` 为 0（`src/hooks/use-detail-query.ts`）。
+
+工具栏刷新会先读取本人资料。资料请求遇到网络故障时，仍会刷新当前页面的数据；如果账号已经退出、切换，或资料请求被拒绝访问，就不再刷新原页面。
+
+查询键按层级工厂组织在 `src/lib/query-keys.ts`，形如 `userKeys.list(query)`、`userKeys.detail(id)`。写新接口时先在这里加一组键工厂，Mutation 成功后用 `all` / `lists` 前缀做失效：
+
+```ts
+// 前缀失效：一条 Mutation 让全部用户列表回到初始状态
+queryClient.invalidateQueries({ queryKey: userKeys.all })
+```
+
+## 新增接口的建议
+
+在 `src/lib/api/` 对应模块文件里追加函数，遵循既有约定：路径常量或字面量拼 URL、泛型标注响应类型、分页参数走 `query`。新模块的查询键在 `src/lib/query-keys.ts` 登记。
+
+不要在页面组件里直接调 `fetch`，绕过封装意味着丢掉 Token 注入、租户头、401 刷新和错误提示。
+
+## 相关源码
+
+- [AdminLocaleResolver](https://github.com/continew-org/continew-admin/blob/dev/continew-server/src/main/java/top/continew/admin/config/i18n/AdminLocaleResolver.java)：单次请求的语言来源
+- [SupportedLocales](https://github.com/continew-org/continew-admin/blob/dev/continew-common/src/main/java/top/continew/admin/common/i18n/SupportedLocales.java)：支持范围、权重解析与回退
+- [locale.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/i18n/locale.ts)：设备语言与账号作用域
+- [src/lib/http.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/http.ts)：请求封装本体（地址合成、刷新、错误提示）
+- [src/lib/auth-session.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/auth-session.ts)：Access Token 存储与认证代次
+- [src/lib/api/](https://github.com/continew-org/continew-admin/tree/dev/continew-ui/src/lib/api)：API 定义全目录
+- [src/lib/query-keys.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/lib/query-keys.ts)：查询键工厂
+- [src/stores/auth/auth-provider.tsx](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/stores/auth/auth-provider.tsx)：会话失效与 403 回调的注册处

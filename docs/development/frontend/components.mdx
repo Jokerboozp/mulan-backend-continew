@@ -1,0 +1,123 @@
+---
+title: 组件库
+description: 介绍 src/components 下的业务组件封装（列表页组合、抽屉、树选择等）与 shadcn/ui 组件层，说明选用方式。
+---
+
+写列表页、详情抽屉或表单时读这页，能把既有封装用满而不是重写。`src/components/` 分两层：业务封装组件（本页主体）与 `src/components/ui/` 下的 shadcn/ui 组件层。业务组件都要显式 import，没有全局自动注册。
+
+## 列表页组合
+
+一个标准列表页由这些件拼成（完整真实参考见本页末尾的用户管理页链接）：
+
+| 组件 | 职责 |
+|:-----|:-----|
+| `ListPageCard` | 页面卡片外壳：标题、描述、筛选区、操作区、全屏 |
+| `TableSearch` / `FilterSelect` / `DeptTreeSelect` / `DateRangeFilter` | 筛选控件，放进 `ListPageCard` 的 `filters` 槽 |
+| `TableToolbar` | 工具栏：刷新、全屏、列重置 + 自定义按钮槽 |
+| `DataTable` | 表格本体：表头、行、加载/空/错态、分页脚；`actions` 列固定在右侧 |
+| `RowActionsMenu` | 行内操作：页面显式指定主操作按钮，其余操作放在下拉菜单 |
+| `StatusCell` / `TextCell` / `DataBadge`（`FlagBadge`、`TagList`） | 单元格展示 |
+
+分页、列显隐、查询状态这些重复管线由 `src/hooks/use-list-table.ts` 接管：传入 `buildQuery`（按分页构造查询键与请求）、`buildColumns`、`getRowId`，返回 `query`、`table` 实例与 `resetPage` / `resetColumns`。查询带 `keepPreviousData`，翻页时上一页数据保持展示（`isPlaceholderData`），表格以半透明过渡而不是转圈。TanStack Table v9 的特性注册表统一在 `src/lib/data-table-features.ts`，各列表页共用一份。
+
+列表页把操作列命名为 `actions`，表格会将它固定在右侧，操作列表头与按钮组整体居中，左右留白一致；序号、昵称等业务列随表格横向滚动，不固定在左侧。直接使用基础表格的页面，在操作列表头 `TableHead` 和单元格 `TableCell` 上同时设置 `pinned="end"`；`Table` 开启 `scrollArea` 后，固定区域外沿通过伪元素绘制贯穿表头和表体的渐变阴影，仅在该侧还有被遮挡的内容时显示，滚到边缘后消失。阴影不占列宽，也不拦截鼠标或触摸事件；多列固定时只在固定区域最外沿显示。固定单元格跟随行的悬停、选中状态，底色保持不透明，深色模式下单独调整阴影强度。操作按钮不在组件内部按宽度自动切换，主操作由页面通过 `RowActionsMenu` 的 `primary` 显式指定：已有详情入口的列表优先展示详情；没有详情主操作、或当前账号没有详情权限时，有修改权限就直接展示修改按钮。修改直出后不在更多菜单重复显示；添加下级、状态切换、删除等次级操作保留在菜单中。`showMenu` 按可用的次级操作计算，没有可用操作时不显示空菜单，内置记录与默认存储的保护规则保持不变。
+
+自 5.0.0 起，组件在渲染时从 `useI18n()` 取 `t`。下例假设商品 API、列工厂已经就绪，并在 `src/lib/i18n/resources/goods.ts` 定义了本页标题：
+
+```ts
+export const goods = { 'goods.page': ['商品管理', 'Products'] } as const
+```
+
+在 `src/lib/i18n/messages.ts` 导入 `goods` 并展开到 `messages`，就能用 `t('goods.page')`。现有操作如保存直接复用 `t('crud.save')`。带参数的键要在两种语言保留同名占位符，例如 `t('workplace.hello', { name: nickname })` 只翻问候语，昵称原样插入。
+
+```tsx
+// 结构摘自 system/user/-components/user-list.tsx，实体做了改名
+export function GoodsList() {
+    const [keyword, setKeyword] = useState('')
+    const { t } = useI18n()
+    const fullscreen = useFullscreenTransition()
+
+    const buildQuery = useCallback(
+        (pagination: PaginationState) => {
+            const params = { page: pagination.pageIndex + 1, size: pagination.pageSize, description: keyword || undefined }
+            return { queryKey: goodsKeys.list(params), queryFn: (signal: AbortSignal) => listGoods(params, signal) }
+        },
+        [keyword]
+    )
+
+    const buildColumns = useCallback((rowOffset: number) => createGoodsColumns(rowOffset, t), [t])
+    const { query, table, resetPage } = useListTable<GoodsResp, PageResp<GoodsResp>>({
+        buildQuery,
+        buildColumns,
+        getRowId: row => String(row.id)
+    })
+
+    return (
+        <ListPageCard title={t('goods.page')} fullscreen={fullscreen} filters={<TableSearch onSearch={next => { setKeyword(next); resetPage() }} />}>
+            <DataTable
+                table={table}
+                isLoading={query.isPending}
+                isError={query.isError}
+                isShowingPreviousRows={query.isPlaceholderData}
+                onRetry={() => void query.refetch()}
+            />
+        </ListPageCard>
+    )
+}
+```
+
+树形列表（部门、菜单）走同一套件：`DataTable` 传 `stickyHeader`、`showPagination={false}`，行展开由 `rowExpandingFeature` 承担。
+
+表单把字段校验保留为稳定键（如 Zod 的 `min(1, 'validation.username')`），用 `LocalFieldError` 渲染。这样即使表单已经报错，切换语言也能更新提示。列工厂接收 `t`，放入 `useCallback` 或 `useMemo` 的依赖；接口完成时弹的提示可以在回调里用 `@/lib/i18n/messages` 导出的 `t`。不要在模块加载时就把标题算成字符串。
+
+## 增加第三种语言时要改哪里
+
+UI 资源目前是 `[中文, English]` 二元组。若增加一个语种，要扩展 `src/lib/i18n/locale.ts` 的语言列表、自称和规范化规则，给各域补齐相同占位符的文本，在 `messages.ts` 和 `index.ts` 登记取值和译文函数。日历的 `src/lib/date-locale.ts`、日期显示的 `display-date.ts` 及业务页里按中英分支的格式也要适配。用浏览器实际切换，检查 `html.lang`、按钮的可访问名称和未提交的字段错误。
+
+后端要扩展 `SupportedLocales` 的接受范围、协商及回退，给[三组消息资源](/docs/admin/development/backend/crud)增加对应的文件。菜单、数据库字典项只有主值与英文两列；要让管理员维护第三语译名，还要扩展两种数据库的 Liquibase 变更集、编辑模型和表单、展示投影。只加一份消息包不能让自定义菜单显示新译名。验证时清除浏览器的语言选择，或改用另一种浏览器语言后登录，并用有译、缺译两条记录检查导航和下拉选项。
+
+## 抽屉与详情
+
+`EntityDrawer` 是右侧抽屉外壳：声明宽度（30 到 48rem）、标题、图标、徽标与描述，表单和详情把内容放 children 里，页脚归各页面自管（保存按钮要随表单状态禁用时，由页面控制关闭行为 `canClose`）。表单抽屉配 TanStack Form + zod 校验。
+
+详情抽屉用 `DetailGrid` / `DetailField`（标签/值两栏描述列表）拼装，值单元格复用展示组件（`StatusCell`、`CopyableText`、`TagList`）；数据未就绪时 `DetailGate` 控制骨架屏与兜底。删除类确认统一走 `DeleteConfirmDialog`：传入 `action`（删除请求）与 `invalidateKeys`（成功后失效的查询键），组件负责 pending 阻断关闭、成功提示与缓存失效，文案和图标由页面给定。
+
+## 树选择与选择器
+
+| 组件 | 场景 |
+|:-----|:-----|
+| `DeptTreeSelect` | 部门树选择（数据源 `deptKeys.tree`，支持「全部」选项） |
+| `ParentTreeSelect` | 通用父级树选择（菜单、分类等自引用表） |
+| `CheckableTree` | 可勾选树（角色分配菜单、租户分配菜单） |
+| `UserPicker` | 用户选择（公告指定用户等场景） |
+| `FilterSelect` | 筛选栏下拉，带「全部」语义与前置标签 |
+
+树组件的通用工具（子树收集、级联勾选、索引换算）在 `src/lib/tree-check.ts`、`collect-subtree-ids.ts`、`tree-index.ts`，被单元测试覆盖（`continew-ui/tests/`）。
+
+## 其余业务组件
+
+按需取用：`RichTextEditor`（Tiptap 封装，公告正文）、`DateRangePicker` / `DateRangeFilter`、`ExpiryPicker`（过期时间选择）、`PasswordInput`、`JsonViewer`、`CopyButton` / `CopyableText`、`RequiredMark`、`SimpleIcon`（菜单图标）、`QueryState`（加载/错误/空态占位）、`ListFilterRow`、`TableFillArea`（全屏布局）、`PaginationArrow`。一次性组件放页面自己的 `-components/` 目录，通用性足够才提升到 `src/components/`。
+
+## shadcn/ui 组件层
+
+`src/components/ui/` 下有 60 余个组件，源码经 shadcn CLI 拷贝进仓库（不是运行时依赖），风格配置在仓库根的 `components.json`：style 为 `base-nova`（原语基于 Base UI），图标库 lucide，路径别名 `@/`。多数组件可以直接用；少数组件（`message-scroller`、`questionnaire`）依赖 `@shadcn/react` 运行时包。
+
+新增一个 shadcn 组件：
+
+```bash
+pnpm dlx shadcn@latest add dialog
+```
+
+CLI 按 `components.json` 的别名与 CSS 路径写入对应位置，之后照常 `import { Dialog } from '@/components/ui/dialog'`。组件主题来自 Tailwind CSS 变量（见[布局与主题](/docs/admin/development/frontend/layout)），改主题色不需要动组件源码；确需定制时直接改拷贝进来的文件即可。
+
+## 选用建议
+
+新列表页从 `ListPageCard` + `useListTable` + `DataTable` 起步，只写列定义、筛选控件和工具栏按钮；表单放 `EntityDrawer`，删除确认不要手写弹窗。展示组件（状态、标签、复制文本）在单元格和详情里保持一致，别在页面里临时拼样式。
+
+## 相关源码
+
+- [src/components/](https://github.com/continew-org/continew-admin/tree/dev/continew-ui/src/components)：业务组件全目录
+- [src/components/ui/](https://github.com/continew-org/continew-admin/tree/dev/continew-ui/src/components/ui)：shadcn/ui 组件层
+- [components.json](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/components.json)：shadcn CLI 配置
+- [src/hooks/use-list-table.ts](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/hooks/use-list-table.ts)：列表页管线 hook
+- [src/routes/(main)/(app)/system/user/-components/user-list.tsx](https://github.com/continew-org/continew-admin/blob/dev/continew-ui/src/routes/(main)/(app)/system/user/-components/user-list.tsx)：列表页组合的完整参考实现
